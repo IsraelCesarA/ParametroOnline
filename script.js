@@ -87,6 +87,8 @@ function clearInputFields() {
     dadosDaAPI = null;
 
     linhaAtual = '';
+
+    renderizarIntervalosTipo4(null);
 }
 
 
@@ -204,8 +206,6 @@ function extrairHora(valor) {
     const texto = String(valor).trim();
 
 
-    // Exemplo:
-    // 2026-08-25T05:30:00
     if (texto.includes('T')) {
 
         const depoisDoT = texto.split('T')[1];
@@ -218,7 +218,6 @@ function extrairHora(valor) {
     }
 
 
-    // Caso já seja HH:MM:SS
     if (/^\d{2}:\d{2}/.test(texto)) {
 
         return texto.substring(0, 5);
@@ -315,6 +314,196 @@ function findHoraFinal(
 
 
 // ============================================================
+// INTERVALOS TIPO 4 (CHEGADA / SAÍDA E TEMPO RESTANTE)
+// ============================================================
+
+function isTipoQuatro(trecho) {
+    if (!trecho || typeof trecho !== 'object') {
+        return false;
+    }
+
+    const candidatos = [
+        trecho.tipo,
+        trecho.tipoPassagem,
+        trecho.tipoViagem,
+        trecho.tipoIntervalo,
+        trecho.codigoTipo,
+        trecho.categoria,
+        trecho.inicio && trecho.inicio.tipo,
+        trecho.fim && trecho.fim.tipo
+    ];
+
+    return candidatos.some(valor => {
+        if (valor === undefined || valor === null) {
+            return false;
+        }
+        const texto = String(valor).trim();
+        return texto === '4' || /^tipo\s*4$/i.test(texto) || /intervalo/i.test(texto);
+    });
+}
+
+function formatarMinutosRestantes(minutosDiff) {
+    const absMin = Math.abs(minutosDiff);
+    const hh = String(Math.floor(absMin / 60)).padStart(2, '0');
+    const mm = String(absMin % 60).padStart(2, '0');
+
+    if (minutosDiff > 0) {
+        return {
+            texto: `${minutosDiff} min (${hh}:${mm} restantes)`,
+            classe: minutosDiff <= 5 ? 'tempo-restante-alerta' : 'tempo-restante-ok'
+        };
+    }
+
+    if (minutosDiff === 0) {
+        return {
+            texto: '0 min (no horário)',
+            classe: 'tempo-restante-alerta'
+        };
+    }
+
+    return {
+        texto: `-${absMin} min (-${hh}:${mm} excedido)`,
+        classe: 'tempo-restante-vencido'
+    };
+}
+
+function normalizarHoraDigitada(valor) {
+    if (!valor) return null;
+    const limpo = String(valor).trim();
+
+    const matchDoisPontos = limpo.match(/^(\d{1,2}):(\d{1,2})$/);
+    if (matchDoisPontos) {
+        const hh = Number(matchDoisPontos[1]);
+        const mm = Number(matchDoisPontos[2]);
+        if (hh >= 0 && hh <= 29 && mm >= 0 && mm <= 59) {
+            return hh * 60 + mm;
+        }
+        return null;
+    }
+
+    const matchQuatroDigitos = limpo.match(/^(\d{2})(\d{2})$/);
+    if (matchQuatroDigitos) {
+        const hh = Number(matchQuatroDigitos[1]);
+        const mm = Number(matchQuatroDigitos[2]);
+        if (hh >= 0 && hh <= 29 && mm >= 0 && mm <= 59) {
+            return hh * 60 + mm;
+        }
+    }
+
+    return null;
+}
+
+function calcularTempoRestanteLinha(horaReferenciaStr, horaPreenchidaStr, spanResultado) {
+    if (!spanResultado) return;
+
+    const refMin = parseHM(horaReferenciaStr);
+    const realMin = normalizarHoraDigitada(horaPreenchidaStr);
+
+    if (refMin === null || realMin === null) {
+        spanResultado.textContent = '...';
+        spanResultado.className = 'tempo-restante-badge';
+        return;
+    }
+
+    let diff = refMin - realMin;
+
+    if (diff < -720) {
+        diff += 24 * 60;
+    } else if (diff > 720) {
+        diff -= 24 * 60;
+    }
+
+    const info = formatarMinutosRestantes(diff);
+    spanResultado.textContent = info.texto;
+    spanResultado.className = `tempo-restante-badge ${info.classe}`;
+}
+
+function renderizarIntervalosTipo4(tabelaEncontrada) {
+    if (!tbodyIntervalosTipo4) return;
+
+    tbodyIntervalosTipo4.innerHTML = '';
+
+    if (!tabelaEncontrada || !Array.isArray(tabelaEncontrada.trechos)) {
+        tbodyIntervalosTipo4.innerHTML = `
+            <tr>
+                <td colspan="6" class="intervalos-vazio">
+                    Aguardando seleção de linha e tabela...
+                </td>
+            </tr>
+        `;
+        return;
+    }
+
+    if (tabelaEncontrada.trechos.length > 0) {
+        console.log('Exemplo de trecho da tabela:', tabelaEncontrada.trechos[0]);
+    }
+
+    const trechosTipo4 = tabelaEncontrada.trechos.filter(isTipoQuatro);
+
+    if (!trechosTipo4.length) {
+        tbodyIntervalosTipo4.innerHTML = `
+            <tr>
+                <td colspan="6" class="intervalos-vazio">
+                    Nenhum registro do tipo 4 encontrado nesta tabela.
+                </td>
+            </tr>
+        `;
+        return;
+    }
+
+    trechosTipo4.forEach((trecho, idx) => {
+        const chegada = extrairHora(trecho.fim && trecho.fim.horario);
+        const saida = extrairHora(trecho.inicio && trecho.inicio.horario);
+        const posto =
+            (trecho.inicio && trecho.inicio.postoControle) ||
+            (trecho.fim && trecho.fim.postoControle) ||
+            trecho.postoControle ||
+            trecho.local ||
+            `Intervalo ${idx + 1}`;
+
+        const horaReferencia = saida || chegada;
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td class="coluna-destaque">4</td>
+            <td>${posto}</td>
+            <td>${chegada || '--:--'}</td>
+            <td>${saida || '--:--'}</td>
+            <td>
+                <input
+                    type="text"
+                    class="input-hora-manual"
+                    placeholder="HH:MM"
+                    maxlength="5"
+                    aria-label="Hora preenchida manualmente no intervalo ${idx + 1}"
+                />
+            </td>
+            <td>
+                <span class="tempo-restante-badge">...</span>
+            </td>
+        `;
+
+        const inputManual = tr.querySelector('.input-hora-manual');
+        const badgeRestante = tr.querySelector('.tempo-restante-badge');
+
+        inputManual.addEventListener('input', () => {
+            calcularTempoRestanteLinha(horaReferencia, inputManual.value, badgeRestante);
+        });
+
+        inputManual.addEventListener('blur', () => {
+            const min = normalizarHoraDigitada(inputManual.value);
+            if (min !== null) {
+                inputManual.value = fmtHM(min);
+                calcularTempoRestanteLinha(horaReferencia, inputManual.value, badgeRestante);
+            }
+        });
+
+        tbodyIntervalosTipo4.appendChild(tr);
+    });
+}
+
+
+// ============================================================
 // ELEMENTOS HTML
 // ============================================================
 
@@ -332,6 +521,9 @@ const tabelaSelect =
 
 const horaInicialSelect =
     document.getElementById('hora-inicial-select');
+
+const tbodyIntervalosTipo4 =
+    document.getElementById('tbody-intervalos-tipo4');
 
 
 // ============================================================
@@ -381,7 +573,6 @@ async function carregarTabelas() {
     }
 
 
-    // Evita consultar novamente a mesma linha
     if (linha === linhaAtual) {
         return;
     }
@@ -390,7 +581,6 @@ async function carregarTabelas() {
     linhaAtual = linha;
 
 
-    // Estado inicial
     tabelaSelect.innerHTML =
         '<option value="">Carregando...</option>';
 
@@ -402,8 +592,9 @@ async function carregarTabelas() {
 
     horaInicialSelect.disabled = true;
 
+    renderizarIntervalosTipo4(null);
 
-    // Consulta API
+
     const programacao =
         await fetchHorariosFromAPI(linha);
 
@@ -411,7 +602,6 @@ async function carregarTabelas() {
     dadosDaAPI = programacao;
 
 
-    // Limpa tabelas
     tabelaSelect.innerHTML =
         '<option value=""></option>';
 
@@ -427,7 +617,6 @@ async function carregarTabelas() {
     }
 
 
-    // Obtém tabelas
     const tabelas =
         obterTabelas(programacao);
 
@@ -447,7 +636,6 @@ async function carregarTabelas() {
     }
 
 
-    // Ordena as tabelas
     const tabelasOrdenadas =
         [...tabelas].sort((a, b) => {
 
@@ -478,7 +666,6 @@ async function carregarTabelas() {
         });
 
 
-    // Adiciona as tabelas no SELECT
     for (
         const tabela of tabelasOrdenadas
     ) {
@@ -570,6 +757,7 @@ tabelaSelect.addEventListener(
             !dadosDaAPI
         ) {
 
+            renderizarIntervalosTipo4(null);
             return;
         }
 
@@ -584,6 +772,9 @@ tabelaSelect.addEventListener(
                     String(t.numero) ===
                     String(tabelaSelecionada)
             );
+
+
+        renderizarIntervalosTipo4(tabelaEncontrada);
 
 
         if (
@@ -650,7 +841,6 @@ tabelaSelect.addEventListener(
         }
 
 
-        // Ordena cronologicamente
         horarios.sort(
             (a, b) =>
                 parseHM(a.hora) -
@@ -658,7 +848,6 @@ tabelaSelect.addEventListener(
         );
 
 
-        // Remove horários duplicados
         const horariosUnicos = [];
 
 
@@ -686,7 +875,6 @@ tabelaSelect.addEventListener(
         }
 
 
-        // Adiciona no SELECT
         for (
             const item
             of horariosUnicos
@@ -743,7 +931,6 @@ calcularButton.addEventListener(
             horaInicialSelect.value;
 
 
-        // Validação
         if (
             !linha ||
             !tabela ||
@@ -768,7 +955,6 @@ calcularButton.addEventListener(
         }
 
 
-        // Busca hora final
         const horaFinal =
             findHoraFinal(
                 dadosDaAPI,
@@ -787,7 +973,6 @@ calcularButton.addEventListener(
         }
 
 
-        // Converte horários
         const horaInicial =
             parseHM(
                 horaInicialInputVal
@@ -811,13 +996,11 @@ calcularButton.addEventListener(
         }
 
 
-        // Calcula tempo de viagem
         let tempoViagem =
             horaFinalMin -
             horaInicial;
 
 
-        // Viagem que passa da meia-noite
         if (tempoViagem < 0) {
 
             tempoViagem +=
@@ -825,7 +1008,6 @@ calcularButton.addEventListener(
         }
 
 
-        // Mostra resultado
         const campoHoraFinal =
             document.getElementById(
                 'hora-final'
@@ -850,14 +1032,9 @@ calcularButton.addEventListener(
         }
 
 
-        // ====================================================
-        // PARÂMETROS
-        // ====================================================
-
         let params = {};
 
 
-        // 0 a 30 minutos
         if (
             tempoViagem >= 0 &&
             tempoViagem <= 30
@@ -872,7 +1049,6 @@ calcularButton.addEventListener(
 
         }
 
-        // 31 a 60 minutos
         else if (
             tempoViagem > 30 &&
             tempoViagem <= 60
@@ -887,7 +1063,6 @@ calcularButton.addEventListener(
 
         }
 
-        // 61 a 200 minutos
         else if (
             tempoViagem > 60 &&
             tempoViagem <= 200
@@ -911,10 +1086,6 @@ calcularButton.addEventListener(
             return;
         }
 
-
-        // ====================================================
-        // LIMITES
-        // ====================================================
 
         const adiantamentoLimiteMin =
             Math.round(
@@ -943,10 +1114,6 @@ calcularButton.addEventListener(
                 (params.atraso100 / 100)
             );
 
-
-        // ====================================================
-        // HORÁRIOS
-        // ====================================================
 
         const saidaAdiantamento =
             horaInicial -
@@ -988,7 +1155,6 @@ calcularButton.addEventListener(
             atraso100LimiteMin;
 
 
-        // Limpa campos
         document
             .querySelectorAll(
                 '.sub-category input'
@@ -997,10 +1163,6 @@ calcularButton.addEventListener(
                 input.value = '';
             });
 
-
-        // ====================================================
-        // FUNÇÃO PARA PREENCHER OS CAMPOS
-        // ====================================================
 
         function preencherCampo(
             id,
@@ -1018,165 +1180,49 @@ calcularButton.addEventListener(
         }
 
 
-        // ====================================================
-        // 0 - 30 MINUTOS
-        // ====================================================
-
         if (
             tempoViagem >= 0 &&
             tempoViagem <= 30
         ) {
 
-            preencherCampo(
-                'saida-0-30-25',
-                saidaAtraso25
-            );
-
-            preencherCampo(
-                'chegada-0-30-25',
-                chegadaAtraso25
-            );
-
-
-            preencherCampo(
-                'saida-0-30-100',
-                saidaAtraso100
-            );
-
-            preencherCampo(
-                'chegada-0-30-100',
-                chegadaAtraso100
-            );
-
-
-            preencherCampo(
-                'saida-0-30-ad',
-                saidaAdiantamento
-            );
-
-            preencherCampo(
-                'chegada-0-30-ad',
-                chegadaAdiantamento
-            );
-
-
-            preencherCampo(
-                'saida-0-30-ad-dist',
-                saidaAdiantamentoDist
-            );
-
-            preencherCampo(
-                'chegada-0-30-ad-dist',
-                chegadaAdiantamentoDist
-            );
+            preencherCampo('saida-0-30-25', saidaAtraso25);
+            preencherCampo('chegada-0-30-25', chegadaAtraso25);
+            preencherCampo('saida-0-30-100', saidaAtraso100);
+            preencherCampo('chegada-0-30-100', chegadaAtraso100);
+            preencherCampo('saida-0-30-ad', saidaAdiantamento);
+            preencherCampo('chegada-0-30-ad', chegadaAdiantamento);
+            preencherCampo('saida-0-30-ad-dist', saidaAdiantamentoDist);
+            preencherCampo('chegada-0-30-ad-dist', chegadaAdiantamentoDist);
         }
-
-
-        // ====================================================
-        // 31 - 60 MINUTOS
-        // ====================================================
 
         else if (
             tempoViagem > 30 &&
             tempoViagem <= 60
         ) {
 
-            preencherCampo(
-                'saida-31-60-25',
-                saidaAtraso25
-            );
-
-            preencherCampo(
-                'chegada-31-60-25',
-                chegadaAtraso25
-            );
-
-
-            preencherCampo(
-                'saida-31-60-100',
-                saidaAtraso100
-            );
-
-            preencherCampo(
-                'chegada-31-60-100',
-                chegadaAtraso100
-            );
-
-
-            preencherCampo(
-                'saida-31-60-ad',
-                saidaAdiantamento
-            );
-
-            preencherCampo(
-                'chegada-31-60-ad',
-                chegadaAdiantamento
-            );
-
-
-            preencherCampo(
-                'saida-31-60-ad-dist',
-                saidaAdiantamentoDist
-            );
-
-            preencherCampo(
-                'chegada-31-60-ad-dist',
-                chegadaAdiantamentoDist
-            );
+            preencherCampo('saida-31-60-25', saidaAtraso25);
+            preencherCampo('chegada-31-60-25', chegadaAtraso25);
+            preencherCampo('saida-31-60-100', saidaAtraso100);
+            preencherCampo('chegada-31-60-100', chegadaAtraso100);
+            preencherCampo('saida-31-60-ad', saidaAdiantamento);
+            preencherCampo('chegada-31-60-ad', chegadaAdiantamento);
+            preencherCampo('saida-31-60-ad-dist', saidaAdiantamentoDist);
+            preencherCampo('chegada-31-60-ad-dist', chegadaAdiantamentoDist);
         }
-
-
-        // ====================================================
-        // 61 - 200 MINUTOS
-        // ====================================================
 
         else if (
             tempoViagem > 60 &&
             tempoViagem <= 200
         ) {
 
-            preencherCampo(
-                'saida-61-200-25',
-                saidaAtraso25
-            );
-
-            preencherCampo(
-                'chegada-61-200-25',
-                chegadaAtraso25
-            );
-
-
-            preencherCampo(
-                'saida-61-200-100',
-                saidaAtraso100
-            );
-
-            preencherCampo(
-                'chegada-61-200-100',
-                chegadaAtraso100
-            );
-
-
-            preencherCampo(
-                'saida-61-200-ad',
-                saidaAdiantamento
-            );
-
-            preencherCampo(
-                'chegada-61-200-ad',
-                chegadaAdiantamento
-            );
-
-
-            preencherCampo(
-                'saida-61-200-ad-dist',
-                saidaAdiantamentoDist
-            );
-
-            preencherCampo(
-                'chegada-61-200-ad-dist',
-                chegadaAdiantamentoDist
-            );
+            preencherCampo('saida-61-200-25', saidaAtraso25);
+            preencherCampo('chegada-61-200-25', chegadaAtraso25);
+            preencherCampo('saida-61-200-100', saidaAtraso100);
+            preencherCampo('chegada-61-200-100', chegadaAtraso100);
+            preencherCampo('saida-61-200-ad', saidaAdiantamento);
+            preencherCampo('chegada-61-200-ad', chegadaAdiantamento);
+            preencherCampo('saida-61-200-ad-dist', saidaAdiantamentoDist);
+            preencherCampo('chegada-61-200-ad-dist', chegadaAdiantamentoDist);
         }
     }
 );
