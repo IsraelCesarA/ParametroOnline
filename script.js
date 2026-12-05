@@ -1,3 +1,4 @@
+
 // ============================================================
 // FUNÇÕES AUXILIARES
 // ============================================================
@@ -16,7 +17,6 @@ function parseHM(s) {
 
     return hh * 60 + mm;
 }
-
 
 function fmtHM(minutos) {
     if (minutos === null || isNaN(minutos)) return '';
@@ -37,23 +37,15 @@ function fmtHM(minutos) {
 // ============================================================
 
 function clearFields() {
-
     const tempoViagem = document.getElementById('tempo-viagem');
     const horaFinal = document.getElementById('hora-final');
 
-    if (tempoViagem) {
-        tempoViagem.innerText = '...';
-    }
+    if (tempoViagem) tempoViagem.innerText = '...';
+    if (horaFinal) horaFinal.value = '';
 
-    if (horaFinal) {
-        horaFinal.value = '';
-    }
-
-    document
-        .querySelectorAll('.sub-category input')
-        .forEach(input => {
-            input.value = '';
-        });
+    document.querySelectorAll('.sub-category input').forEach(input => {
+        input.value = '';
+    });
 }
 
 
@@ -62,30 +54,22 @@ function clearFields() {
 // ============================================================
 
 function clearInputFields() {
-
     linhaInput.value = '';
-
     tabelaSelect.value = '';
-
     horaInicialSelect.value = '';
 
     tabelaSelect.disabled = true;
-
     horaInicialSelect.disabled = true;
-
 
     while (tabelaSelect.options.length > 1) {
         tabelaSelect.remove(1);
     }
 
-
     while (horaInicialSelect.options.length > 1) {
         horaInicialSelect.remove(1);
     }
 
-
     dadosDaAPI = null;
-
     linhaAtual = '';
 
     renderizarIntervalosPassagem2para1(null);
@@ -97,15 +81,11 @@ function clearInputFields() {
 // ============================================================
 
 async function fetchHorariosFromAPI(linha) {
-
     const url = `https://info-bus-fortaleza.vercel.app/api/programacao/${encodeURIComponent(linha)}`;
 
-    console.log('Consultando API:');
-    console.log(url);
-
+    console.log('Consultando API:', url);
 
     try {
-
         const response = await fetch(url, {
             method: 'GET',
             headers: {
@@ -114,38 +94,25 @@ async function fetchHorariosFromAPI(linha) {
             cache: 'no-cache'
         });
 
-
         console.log('Status da API:', response.status);
 
-
         if (!response.ok) {
-
-            throw new Error(
-                `HTTP ${response.status} - ${response.statusText}`
-            );
+            throw new Error(`HTTP ${response.status} - ${response.statusText}`);
         }
-
 
         const dados = await response.json();
 
         console.log('Dados recebidos da API:', dados);
 
-
         return dados;
 
     } catch (error) {
-
-        console.error(
-            'Erro ao buscar dados na API:',
-            error
-        );
-
+        console.error('Erro ao buscar dados na API:', error);
 
         alert(
             'Não foi possível consultar a API.\n\n' +
             'Erro: ' + error.message
         );
-
 
         return null;
     }
@@ -157,72 +124,44 @@ async function fetchHorariosFromAPI(linha) {
 // ============================================================
 
 function obterTabelas(dados) {
+    if (!dados) return [];
 
-    if (!dados) {
-        return [];
-    }
-
-
-    if (
-        dados.quadro &&
-        Array.isArray(dados.quadro.tabelas)
-    ) {
-
+    if (dados.quadro && Array.isArray(dados.quadro.tabelas)) {
         return dados.quadro.tabelas;
     }
 
-
-    if (
-        Array.isArray(dados.tabelas)
-    ) {
-
+    if (Array.isArray(dados.tabelas)) {
         return dados.tabelas;
     }
 
-
-    if (
-        Array.isArray(dados)
-    ) {
-
+    if (Array.isArray(dados)) {
         return dados;
     }
-
 
     return [];
 }
 
 
 // ============================================================
-// EXTRAIR HORÁRIO HH:MM DE UMA DATA/HORA
+// EXTRAIR HORÁRIO HH:MM
 // ============================================================
 
 function extrairHora(valor) {
-
-    if (!valor) {
-        return '';
-    }
-
+    if (!valor) return '';
 
     const texto = String(valor).trim();
 
-
     if (texto.includes('T')) {
-
         const depoisDoT = texto.split('T')[1];
 
         if (depoisDoT) {
-
-            return depoisDoT
-                .substring(0, 5);
+            return depoisDoT.substring(0, 5);
         }
     }
 
-
     if (/^\d{2}:\d{2}/.test(texto)) {
-
         return texto.substring(0, 5);
     }
-
 
     return texto;
 }
@@ -232,109 +171,67 @@ function extrairHora(valor) {
 // ENCONTRAR HORA FINAL
 // ============================================================
 
-function findHoraFinal(
-    dadosDaAPI,
-    tabelaProcurada,
-    horaInicialProcurada
-) {
-
-    if (!dadosDaAPI) {
-        return null;
-    }
-
+function findHoraFinal(dadosDaAPI, tabelaProcurada, horaInicialProcurada) {
+    if (!dadosDaAPI) return null;
 
     const tabelas = obterTabelas(dadosDaAPI);
 
-
     if (!tabelas.length) {
-
-        console.warn(
-            'Nenhuma tabela encontrada na resposta da API.'
-        );
-
+        console.warn('Nenhuma tabela encontrada na resposta da API.');
         return null;
     }
 
-
-    const numeroTabelaInput =
-        String(tabelaProcurada)
-            .trim()
-            .toUpperCase();
-
+    const numeroTabelaInput = String(tabelaProcurada).trim().toUpperCase();
 
     for (const tabela of tabelas) {
+        const numeroTabelaApi = String(tabela.numero ?? '').trim().toUpperCase();
 
-        const numeroTabelaApi =
-            String(tabela.numero ?? '')
-                .trim()
-                .toUpperCase();
-
-
-        if (numeroTabelaApi !== numeroTabelaInput) {
-            continue;
-        }
-
-
-        if (!Array.isArray(tabela.trechos)) {
-            continue;
-        }
-
+        if (numeroTabelaApi !== numeroTabelaInput) continue;
+        if (!Array.isArray(tabela.trechos)) continue;
 
         for (const trecho of tabela.trechos) {
+            if (!trecho.inicio || !trecho.fim) continue;
 
-            if (
-                !trecho.inicio ||
-                !trecho.fim
-            ) {
-                continue;
-            }
+            const horaInicial = extrairHora(trecho.inicio.horario);
 
-
-            const horaInicial =
-                extrairHora(
-                    trecho.inicio.horario
-                );
-
-
-            if (
-                horaInicial ===
-                horaInicialProcurada
-            ) {
-
-                return extrairHora(
-                    trecho.fim.horario
-                );
+            if (horaInicial === horaInicialProcurada) {
+                return extrairHora(trecho.fim.horario);
             }
         }
     }
-
 
     return null;
 }
 
 
 // ============================================================
-// INTERVALOS: PASSAGEM 2 (INÍCIO) -> PASSAGEM 1 (FIM / SAÍDA)
+// INTERVALOS: PASSAGEM 2 -> PASSAGEM 1
 // ============================================================
 
 function normalizarHoraDigitada(valor) {
     if (!valor) return null;
+
     const limpo = String(valor).trim();
 
     const matchDoisPontos = limpo.match(/^(\d{1,2}):(\d{1,2})$/);
+
     if (matchDoisPontos) {
         const hh = Number(matchDoisPontos[1]);
         const mm = Number(matchDoisPontos[2]);
+
         if (hh >= 0 && hh <= 29 && mm >= 0 && mm <= 59) {
             return hh * 60 + mm;
         }
+
         return null;
     }
 
     const matchQuatroDigitos = limpo.match(/^(\d{2})(\d{2})$/);
+
     if (matchQuatroDigitos) {
         const hh = Number(matchQuatroDigitos[1]);
         const mm = Number(matchQuatroDigitos[2]);
+
         if (hh >= 0 && hh <= 29 && mm >= 0 && mm <= 59) {
             return hh * 60 + mm;
         }
@@ -342,6 +239,7 @@ function normalizarHoraDigitada(valor) {
 
     return null;
 }
+
 
 function calcularDiferencaMinutos(horaInicioStr, horaFimStr) {
     const iniMin = parseHM(horaInicioStr);
@@ -350,11 +248,18 @@ function calcularDiferencaMinutos(horaInicioStr, horaFimStr) {
     if (iniMin === null || fimMin === null) return null;
 
     let diff = fimMin - iniMin;
+
     if (diff < 0) {
         diff += 24 * 60;
     }
+
     return diff;
 }
+
+
+// ============================================================
+// EXTRAIR PARES DE PASSAGEM 2 E PASSAGEM 1
+// ============================================================
 
 function extrairParesIntervalo2para1(tabelaEncontrada) {
     if (!tabelaEncontrada || !Array.isArray(tabelaEncontrada.trechos)) {
@@ -362,20 +267,25 @@ function extrairParesIntervalo2para1(tabelaEncontrada) {
     }
 
     const pontos = [];
+
     for (const trecho of tabelaEncontrada.trechos) {
         if (trecho.inicio && typeof trecho.inicio === 'object') {
             pontos.push(trecho.inicio);
         }
+
         if (trecho.fim && typeof trecho.fim === 'object') {
             pontos.push(trecho.fim);
         }
     }
 
     const pares = [];
+
     for (let i = 0; i < pontos.length; i++) {
         const pontoAtual = pontos[i];
+
         if (Number(pontoAtual.codigoPassagem) === 2) {
             let proximoTipo1 = null;
+
             for (let j = i + 1; j < pontos.length; j++) {
                 if (Number(pontos[j].codigoPassagem) === 1) {
                     proximoTipo1 = pontos[j];
@@ -386,7 +296,11 @@ function extrairParesIntervalo2para1(tabelaEncontrada) {
             if (proximoTipo1) {
                 const horaInicioInt = extrairHora(pontoAtual.horario);
                 const horaSaidaPrev = extrairHora(proximoTipo1.horario);
-                const intervaloMin = calcularDiferencaMinutos(horaInicioInt, horaSaidaPrev);
+
+                const intervaloMin = calcularDiferencaMinutos(
+                    horaInicioInt,
+                    horaSaidaPrev
+                );
 
                 const posto =
                     pontoAtual.postoControle ||
@@ -406,6 +320,11 @@ function extrairParesIntervalo2para1(tabelaEncontrada) {
     return pares;
 }
 
+
+// ============================================================
+// CALCULAR TEMPO RESTANTE DA CHEGADA
+// ============================================================
+
 function formatarTempoRestanteChegada(saidaPrevistaStr, chegadaManualStr) {
     const saidaMin = parseHM(saidaPrevistaStr);
     const chegadaMin = normalizarHoraDigitada(chegadaManualStr);
@@ -418,6 +337,7 @@ function formatarTempoRestanteChegada(saidaPrevistaStr, chegadaManualStr) {
     }
 
     let diff = saidaMin - chegadaMin;
+
     if (diff < -720) {
         diff += 24 * 60;
     } else if (diff > 720) {
@@ -425,6 +345,7 @@ function formatarTempoRestanteChegada(saidaPrevistaStr, chegadaManualStr) {
     }
 
     const absMin = Math.abs(diff);
+
     const hh = String(Math.floor(absMin / 60)).padStart(2, '0');
     const mm = String(absMin % 60).padStart(2, '0');
 
@@ -448,6 +369,11 @@ function formatarTempoRestanteChegada(saidaPrevistaStr, chegadaManualStr) {
     };
 }
 
+
+// ============================================================
+// CORREÇÃO: SAÍDA + CHEGADA MANUAL
+// ============================================================
+
 function calcularSaidaMaisChegadaManual(saidaPrevistaStr, chegadaManualStr) {
     const saidaMin = parseHM(saidaPrevistaStr);
     const chegadaMin = normalizarHoraDigitada(chegadaManualStr);
@@ -456,12 +382,30 @@ function calcularSaidaMaisChegadaManual(saidaPrevistaStr, chegadaManualStr) {
         return '--:--';
     }
 
-    // Soma direta de Saída Prevista + Chegada Manual (em minutos do dia, formatado em HH:MM)
-    return fmtHM(saidaMin + chegadaMin);
+    // Calcula a diferença entre a saída prevista e a chegada manual.
+    let diferenca = chegadaMin - saidaMin;
+
+    // Ajusta a diferença quando existe passagem pela meia-noite.
+    if (diferenca < -720) {
+        diferenca += 24 * 60;
+    } else if (diferenca > 720) {
+        diferenca -= 24 * 60;
+    }
+
+    // Soma a diferença à chegada manual.
+    const resultado = chegadaMin + Math.abs(diferenca);
+
+    return fmtHM(resultado);
 }
+
+
+// ============================================================
+// RENDERIZAR TABELA DE INTERVALOS
+// ============================================================
 
 function renderizarIntervalosPassagem2para1(tabelaEncontrada) {
     const tbody = document.getElementById('tbody-intervalos-tipo4');
+
     if (!tbody) return;
 
     tbody.innerHTML = '';
@@ -495,6 +439,7 @@ function renderizarIntervalosPassagem2para1(tabelaEncontrada) {
             item.intervaloMin !== null ? `${item.intervaloMin} min` : '--';
 
         const tr = document.createElement('tr');
+
         tr.innerHTML = `
             <td>${item.posto}</td>
             <td class="coluna-destaque">${item.inicioIntervalo || '--:--'}</td>
@@ -520,9 +465,14 @@ function renderizarIntervalosPassagem2para1(tabelaEncontrada) {
         const saidaMaisChegadaEl = tr.querySelector('.saida-mais-chegada');
 
         function atualizarCalculosLinha() {
-            const res = formatarTempoRestanteChegada(item.saidaPrevista, inputChegada.value);
+            const res = formatarTempoRestanteChegada(
+                item.saidaPrevista,
+                inputChegada.value
+            );
+
             badgeRestante.textContent = res.texto;
             badgeRestante.className = res.classe;
+
             saidaMaisChegadaEl.textContent = calcularSaidaMaisChegadaManual(
                 item.saidaPrevista,
                 inputChegada.value
@@ -533,9 +483,11 @@ function renderizarIntervalosPassagem2para1(tabelaEncontrada) {
 
         inputChegada.addEventListener('blur', () => {
             const min = normalizarHoraDigitada(inputChegada.value);
+
             if (min !== null) {
                 inputChegada.value = fmtHM(min);
             }
+
             atualizarCalculosLinha();
         });
 
@@ -548,20 +500,15 @@ function renderizarIntervalosPassagem2para1(tabelaEncontrada) {
 // ELEMENTOS HTML
 // ============================================================
 
-const linhaInput =
-    document.getElementById('linha');
+const linhaInput = document.getElementById('linha');
 
-const calcularButton =
-    document.getElementById('calcular');
+const calcularButton = document.getElementById('calcular');
 
-const limparButton =
-    document.getElementById('limpar');
+const limparButton = document.getElementById('limpar');
 
-const tabelaSelect =
-    document.getElementById('tabela-select');
+const tabelaSelect = document.getElementById('tabela-select');
 
-const horaInicialSelect =
-    document.getElementById('hora-inicial-select');
+const horaInicialSelect = document.getElementById('hora-inicial-select');
 
 
 // ============================================================
@@ -584,11 +531,7 @@ if (
     !tabelaSelect ||
     !horaInicialSelect
 ) {
-
-    console.error(
-        'Erro: um ou mais elementos HTML não foram encontrados.'
-    );
-
+    console.error('Erro: um ou mais elementos HTML não foram encontrados.');
 }
 
 
@@ -597,140 +540,74 @@ if (
 // ============================================================
 
 async function carregarTabelas() {
+    const linha = linhaInput.value.trim();
 
-    const linha =
-        linhaInput.value.trim();
-
-
-    if (
-        !linha ||
-        isNaN(Number(linha))
-    ) {
-
+    if (!linha || isNaN(Number(linha))) {
         return;
     }
-
 
     if (linha === linhaAtual) {
         return;
     }
 
-
     linhaAtual = linha;
 
-
-    tabelaSelect.innerHTML =
-        '<option value="">Carregando...</option>';
-
+    tabelaSelect.innerHTML = '<option value="">Carregando...</option>';
     tabelaSelect.disabled = true;
 
-
-    horaInicialSelect.innerHTML =
-        '<option value=""></option>';
-
+    horaInicialSelect.innerHTML = '<option value=""></option>';
     horaInicialSelect.disabled = true;
 
     renderizarIntervalosPassagem2para1(null);
 
-
-    const programacao =
-        await fetchHorariosFromAPI(linha);
-
+    const programacao = await fetchHorariosFromAPI(linha);
 
     dadosDaAPI = programacao;
 
-
-    tabelaSelect.innerHTML =
-        '<option value=""></option>';
-
+    tabelaSelect.innerHTML = '<option value=""></option>';
 
     if (!programacao) {
-
-        tabelaSelect.innerHTML =
-            '<option value="">Erro ao consultar API</option>';
-
+        tabelaSelect.innerHTML = '<option value="">Erro ao consultar API</option>';
         linhaAtual = '';
-
         return;
     }
 
+    const tabelas = obterTabelas(programacao);
 
-    const tabelas =
-        obterTabelas(programacao);
-
-
-    console.log(
-        'Quantidade de tabelas:',
-        tabelas.length
-    );
-
+    console.log('Quantidade de tabelas:', tabelas.length);
 
     if (!tabelas.length) {
-
-        tabelaSelect.innerHTML =
-            '<option value="">Sem tabelas</option>';
-
+        tabelaSelect.innerHTML = '<option value="">Sem tabelas</option>';
         return;
     }
 
+    const tabelasOrdenadas = [...tabelas].sort((a, b) => {
+        const numeroA = Number(a.numero);
+        const numeroB = Number(b.numero);
 
-    const tabelasOrdenadas =
-        [...tabelas].sort((a, b) => {
+        if (!isNaN(numeroA) && !isNaN(numeroB)) {
+            return numeroA - numeroB;
+        }
 
-            const numeroA =
-                Number(a.numero);
+        return String(a.numero).localeCompare(
+            String(b.numero),
+            undefined,
+            { numeric: true }
+        );
+    });
 
-            const numeroB =
-                Number(b.numero);
-
-
-            if (
-                !isNaN(numeroA) &&
-                !isNaN(numeroB)
-            ) {
-
-                return numeroA - numeroB;
-            }
-
-
-            return String(a.numero)
-                .localeCompare(
-                    String(b.numero),
-                    undefined,
-                    {
-                        numeric: true
-                    }
-                );
-        });
-
-
-    for (
-        const tabela of tabelasOrdenadas
-    ) {
-
-        if (
-            tabela.numero === undefined ||
-            tabela.numero === null
-        ) {
+    for (const tabela of tabelasOrdenadas) {
+        if (tabela.numero === undefined || tabela.numero === null) {
             continue;
         }
 
+        const option = document.createElement('option');
 
-        const option =
-            document.createElement('option');
-
-
-        option.value =
-            String(tabela.numero);
-
-
-        option.textContent =
-            String(tabela.numero);
-
+        option.value = String(tabela.numero);
+        option.textContent = String(tabela.numero);
 
         tabelaSelect.appendChild(option);
     }
-
 
     tabelaSelect.disabled = false;
 }
@@ -740,557 +617,315 @@ async function carregarTabelas() {
 // ENTER NO CAMPO LINHA
 // ============================================================
 
-linhaInput.addEventListener(
-    'keydown',
-    async (e) => {
+linhaInput.addEventListener('keydown', async (e) => {
+    if (e.key === 'Enter') {
+        e.preventDefault();
 
-        if (e.key === 'Enter') {
+        await carregarTabelas();
 
-            e.preventDefault();
-
-            await carregarTabelas();
-
-            if (!tabelaSelect.disabled) {
-                tabelaSelect.focus();
-            }
+        if (!tabelaSelect.disabled) {
+            tabelaSelect.focus();
         }
     }
-);
+});
 
 
 // ============================================================
 // QUANDO SAI DO CAMPO LINHA
 // ============================================================
 
-linhaInput.addEventListener(
-    'blur',
-    async () => {
-
-        await carregarTabelas();
-    }
-);
+linhaInput.addEventListener('blur', async () => {
+    await carregarTabelas();
+});
 
 
 // ============================================================
 // SELECIONAR TABELA
 // ============================================================
 
-tabelaSelect.addEventListener(
-    'change',
-    (e) => {
+tabelaSelect.addEventListener('change', (e) => {
+    const tabelaSelecionada = e.target.value;
 
-        const tabelaSelecionada =
-            e.target.value;
+    horaInicialSelect.innerHTML = '<option value=""></option>';
+    horaInicialSelect.disabled = true;
 
-
-        horaInicialSelect.innerHTML =
-            '<option value=""></option>';
-
-
-        horaInicialSelect.disabled = true;
-
-
-        if (
-            !tabelaSelecionada ||
-            !dadosDaAPI
-        ) {
-
-            renderizarIntervalosPassagem2para1(null);
-            return;
-        }
-
-
-        const tabelas =
-            obterTabelas(dadosDaAPI);
-
-
-        const tabelaEncontrada =
-            tabelas.find(
-                t =>
-                    String(t.numero) ===
-                    String(tabelaSelecionada)
-            );
-
-
-        renderizarIntervalosPassagem2para1(tabelaEncontrada);
-
-
-        if (
-            !tabelaEncontrada ||
-            !Array.isArray(tabelaEncontrada.trechos)
-        ) {
-
-            console.warn(
-                'Tabela não encontrada:',
-                tabelaSelecionada
-            );
-
-            return;
-        }
-
-
-        const horarios = [];
-
-
-        for (
-            const trecho
-            of tabelaEncontrada.trechos
-        ) {
-
-            if (
-                !trecho.inicio
-            ) {
-                continue;
-            }
-
-
-            const horaStr =
-                extrairHora(
-                    trecho.inicio.horario
-                );
-
-
-            if (!horaStr) {
-                continue;
-            }
-
-
-            let nomePosto = '';
-
-
-            if (
-                trecho.inicio.postoControle !==
-                undefined &&
-                trecho.inicio.postoControle !==
-                null
-            ) {
-
-                nomePosto =
-                    String(
-                        trecho.inicio.postoControle
-                    ).trim();
-            }
-
-
-            horarios.push({
-                hora: horaStr,
-                posto: nomePosto
-            });
-        }
-
-
-        horarios.sort(
-            (a, b) =>
-                parseHM(a.hora) -
-                parseHM(b.hora)
-        );
-
-
-        const horariosUnicos = [];
-
-
-        const usados =
-            new Set();
-
-
-        for (
-            const item
-            of horarios
-        ) {
-
-            const chave =
-                `${item.hora}|${item.posto}`;
-
-
-            if (usados.has(chave)) {
-                continue;
-            }
-
-
-            usados.add(chave);
-
-            horariosUnicos.push(item);
-        }
-
-
-        for (
-            const item
-            of horariosUnicos
-        ) {
-
-            const option =
-                document.createElement('option');
-
-
-            option.value =
-                item.hora;
-
-
-            option.textContent =
-                item.posto
-                    ? `${item.hora} (${item.posto})`
-                    : item.hora;
-
-
-            horaInicialSelect.appendChild(option);
-        }
-
-
-        if (
-            horariosUnicos.length > 0
-        ) {
-
-            horaInicialSelect.disabled = false;
-        }
+    if (!tabelaSelecionada || !dadosDaAPI) {
+        renderizarIntervalosPassagem2para1(null);
+        return;
     }
-);
+
+    const tabelas = obterTabelas(dadosDaAPI);
+
+    const tabelaEncontrada = tabelas.find(
+        t => String(t.numero) === String(tabelaSelecionada)
+    );
+
+    renderizarIntervalosPassagem2para1(tabelaEncontrada);
+
+    if (!tabelaEncontrada || !Array.isArray(tabelaEncontrada.trechos)) {
+        console.warn('Tabela não encontrada:', tabelaSelecionada);
+        return;
+    }
+
+    const horarios = [];
+
+    for (const trecho of tabelaEncontrada.trechos) {
+        if (!trecho.inicio) continue;
+
+        const horaStr = extrairHora(trecho.inicio.horario);
+
+        if (!horaStr) continue;
+
+        let nomePosto = '';
+
+        if (
+            trecho.inicio.postoControle !== undefined &&
+            trecho.inicio.postoControle !== null
+        ) {
+            nomePosto = String(trecho.inicio.postoControle).trim();
+        }
+
+        horarios.push({
+            hora: horaStr,
+            posto: nomePosto
+        });
+    }
+
+    horarios.sort(
+        (a, b) => parseHM(a.hora) - parseHM(b.hora)
+    );
+
+    const horariosUnicos = [];
+    const usados = new Set();
+
+    for (const item of horarios) {
+        const chave = `${item.hora}|${item.posto}`;
+
+        if (usados.has(chave)) continue;
+
+        usados.add(chave);
+        horariosUnicos.push(item);
+    }
+
+    for (const item of horariosUnicos) {
+        const option = document.createElement('option');
+
+        option.value = item.hora;
+
+        option.textContent = item.posto
+            ? `${item.hora} (${item.posto})`
+            : item.hora;
+
+        horaInicialSelect.appendChild(option);
+    }
+
+    if (horariosUnicos.length > 0) {
+        horaInicialSelect.disabled = false;
+    }
+});
 
 
 // ============================================================
 // BOTÃO CALCULAR
 // ============================================================
 
-calcularButton.addEventListener(
-    'click',
-    () => {
+calcularButton.addEventListener('click', () => {
+    clearFields();
+
+    const linha = linhaInput.value.trim();
+    const tabela = tabelaSelect.value;
+    const horaInicialInputVal = horaInicialSelect.value;
+
+    if (!linha || !tabela || !horaInicialInputVal) {
+        alert('Por favor, preencha a Linha, Tabela e Hora Inicial.');
+        return;
+    }
+
+    if (!dadosDaAPI) {
+        alert('Os dados da API não foram carregados. Consulte a linha novamente.');
+        return;
+    }
+
+    const horaFinal = findHoraFinal(
+        dadosDaAPI,
+        tabela,
+        horaInicialInputVal
+    );
+
+    if (!horaFinal) {
+        alert(
+            'Horário correspondente não encontrado para a Linha, Tabela e Hora Inicial informadas. Verifique os dados.'
+        );
+        return;
+    }
+
+    const horaInicial = parseHM(horaInicialInputVal);
+    const horaFinalMin = parseHM(horaFinal);
+
+    if (horaInicial === null || horaFinalMin === null) {
+        alert('Não foi possível interpretar os horários.');
+        return;
+    }
+
+    let tempoViagem = horaFinalMin - horaInicial;
+
+    if (tempoViagem < 0) {
+        tempoViagem += 24 * 60;
+    }
+
+    const campoHoraFinal = document.getElementById('hora-final');
+    const campoTempoViagem = document.getElementById('tempo-viagem');
+
+    if (campoHoraFinal) {
+        campoHoraFinal.value = horaFinal;
+    }
+
+    if (campoTempoViagem) {
+        campoTempoViagem.innerText = tempoViagem;
+    }
+
+    // PARÂMETROS ORIGINAIS PRESERVADOS
+
+    let params = {};
+
+    if (tempoViagem >= 0 && tempoViagem <= 30) {
+        params = {
+            adiantamento: 40,
+            distorcao: 200,
+            atraso25: 100,
+            atraso100: 200
+        };
+    }
+
+    else if (tempoViagem > 30 && tempoViagem <= 60) {
+        params = {
+            adiantamento: 28,
+            distorcao: 200,
+            atraso25: 80,
+            atraso100: 200
+        };
+    }
+
+    else if (tempoViagem > 60 && tempoViagem <= 200) {
+        params = {
+            adiantamento: 20,
+            distorcao: 200,
+            atraso25: 40,
+            atraso100: 200
+        };
+    }
+
+    else {
+        alert('Tempo de viagem fora do intervalo de 0 a 200 minutos.');
+        return;
+    }
+
+    const adiantamentoLimiteMin = Math.round(
+        tempoViagem * (params.adiantamento / 100)
+    );
+
+    const distorcaoLimiteMin = Math.round(
+        tempoViagem * (params.distorcao / 100)
+    );
+
+    const atraso25LimiteMin = Math.round(
+        tempoViagem * (params.atraso25 / 100)
+    );
 
-        clearFields();
+    const atraso100LimiteMin = Math.round(
+        tempoViagem * (params.atraso100 / 100)
+    );
 
+    const saidaAdiantamento = horaInicial - adiantamentoLimiteMin;
+    const chegadaAdiantamento = horaFinalMin - adiantamentoLimiteMin;
 
-        const linha =
-            linhaInput.value.trim();
+    const saidaAdiantamentoDist = horaInicial - distorcaoLimiteMin;
+    const chegadaAdiantamentoDist = horaFinalMin - distorcaoLimiteMin;
 
+    const saidaAtraso25 = horaInicial + atraso25LimiteMin;
+    const chegadaAtraso25 = horaFinalMin + atraso25LimiteMin;
 
-        const tabela =
-            tabelaSelect.value;
+    const saidaAtraso100 = horaInicial + atraso100LimiteMin;
+    const chegadaAtraso100 = horaFinalMin + atraso100LimiteMin;
 
+    document.querySelectorAll('.sub-category input').forEach(input => {
+        input.value = '';
+    });
 
-        const horaInicialInputVal =
-            horaInicialSelect.value;
+    function preencherCampo(id, valor) {
+        const campo = document.getElementById(id);
 
-
-        if (
-            !linha ||
-            !tabela ||
-            !horaInicialInputVal
-        ) {
-
-            alert(
-                'Por favor, preencha a Linha, Tabela e Hora Inicial.'
-            );
-
-            return;
-        }
-
-
-        if (!dadosDaAPI) {
-
-            alert(
-                'Os dados da API não foram carregados. Consulte a linha novamente.'
-            );
-
-            return;
-        }
-
-
-        const horaFinal =
-            findHoraFinal(
-                dadosDaAPI,
-                tabela,
-                horaInicialInputVal
-            );
-
-
-        if (!horaFinal) {
-
-            alert(
-                'Horário correspondente não encontrado para a Linha, Tabela e Hora Inicial informadas. Verifique os dados.'
-            );
-
-            return;
-        }
-
-
-        const horaInicial =
-            parseHM(
-                horaInicialInputVal
-            );
-
-
-        const horaFinalMin =
-            parseHM(horaFinal);
-
-
-        if (
-            horaInicial === null ||
-            horaFinalMin === null
-        ) {
-
-            alert(
-                'Não foi possível interpretar os horários.'
-            );
-
-            return;
-        }
-
-
-        let tempoViagem =
-            horaFinalMin -
-            horaInicial;
-
-
-        if (tempoViagem < 0) {
-
-            tempoViagem +=
-                24 * 60;
-        }
-
-
-        const campoHoraFinal =
-            document.getElementById(
-                'hora-final'
-            );
-
-
-        const campoTempoViagem =
-            document.getElementById(
-                'tempo-viagem'
-            );
-
-
-        if (campoHoraFinal) {
-            campoHoraFinal.value =
-                horaFinal;
-        }
-
-
-        if (campoTempoViagem) {
-            campoTempoViagem.innerText =
-                tempoViagem;
-        }
-
-
-        let params = {};
-
-
-        if (
-            tempoViagem >= 0 &&
-            tempoViagem <= 30
-        ) {
-
-            params = {
-                adiantamento: 40,
-                distorcao: 200,
-                atraso25: 100,
-                atraso100: 200
-            };
-
-        }
-
-        else if (
-            tempoViagem > 30 &&
-            tempoViagem <= 60
-        ) {
-
-            params = {
-                adiantamento: 28,
-                distorcao: 200,
-                atraso25: 80,
-                atraso100: 200
-            };
-
-        }
-
-        else if (
-            tempoViagem > 60 &&
-            tempoViagem <= 200
-        ) {
-
-            params = {
-                adiantamento: 20,
-                distorcao: 200,
-                atraso25: 40,
-                atraso100: 200
-            };
-
-        }
-
-        else {
-
-            alert(
-                'Tempo de viagem fora do intervalo de 0 a 200 minutos.'
-            );
-
-            return;
-        }
-
-
-        const adiantamentoLimiteMin =
-            Math.round(
-                tempoViagem *
-                (params.adiantamento / 100)
-            );
-
-
-        const distorcaoLimiteMin =
-            Math.round(
-                tempoViagem *
-                (params.distorcao / 100)
-            );
-
-
-        const atraso25LimiteMin =
-            Math.round(
-                tempoViagem *
-                (params.atraso25 / 100)
-            );
-
-
-        const atraso100LimiteMin =
-            Math.round(
-                tempoViagem *
-                (params.atraso100 / 100)
-            );
-
-
-        const saidaAdiantamento =
-            horaInicial -
-            adiantamentoLimiteMin;
-
-
-        const chegadaAdiantamento =
-            horaFinalMin -
-            adiantamentoLimiteMin;
-
-
-        const saidaAdiantamentoDist =
-            horaInicial -
-            distorcaoLimiteMin;
-
-
-        const chegadaAdiantamentoDist =
-            horaFinalMin -
-            distorcaoLimiteMin;
-
-
-        const saidaAtraso25 =
-            horaInicial +
-            atraso25LimiteMin;
-
-
-        const chegadaAtraso25 =
-            horaFinalMin +
-            atraso25LimiteMin;
-
-
-        const saidaAtraso100 =
-            horaInicial +
-            atraso100LimiteMin;
-
-
-        const chegadaAtraso100 =
-            horaFinalMin +
-            atraso100LimiteMin;
-
-
-        document
-            .querySelectorAll(
-                '.sub-category input'
-            )
-            .forEach(input => {
-                input.value = '';
-            });
-
-
-        function preencherCampo(
-            id,
-            valor
-        ) {
-
-            const campo =
-                document.getElementById(id);
-
-
-            if (campo) {
-                campo.value =
-                    fmtHM(valor);
-            }
-        }
-
-
-        if (
-            tempoViagem >= 0 &&
-            tempoViagem <= 30
-        ) {
-
-            preencherCampo('saida-0-30-25', saidaAtraso25);
-            preencherCampo('chegada-0-30-25', chegadaAtraso25);
-            preencherCampo('saida-0-30-100', saidaAtraso100);
-            preencherCampo('chegada-0-30-100', chegadaAtraso100);
-            preencherCampo('saida-0-30-ad', saidaAdiantamento);
-            preencherCampo('chegada-0-30-ad', chegadaAdiantamento);
-            preencherCampo('saida-0-30-ad-dist', saidaAdiantamentoDist);
-            preencherCampo('chegada-0-30-ad-dist', chegadaAdiantamentoDist);
-        }
-
-        else if (
-            tempoViagem > 30 &&
-            tempoViagem <= 60
-        ) {
-
-            preencherCampo('saida-31-60-25', saidaAtraso25);
-            preencherCampo('chegada-31-60-25', chegadaAtraso25);
-            preencherCampo('saida-31-60-100', saidaAtraso100);
-            preencherCampo('chegada-31-60-100', chegadaAtraso100);
-            preencherCampo('saida-31-60-ad', saidaAdiantamento);
-            preencherCampo('chegada-31-60-ad', chegadaAdiantamento);
-            preencherCampo('saida-31-60-ad-dist', saidaAdiantamentoDist);
-            preencherCampo('chegada-31-60-ad-dist', chegadaAdiantamentoDist);
-        }
-
-        else if (
-            tempoViagem > 60 &&
-            tempoViagem <= 200
-        ) {
-
-            preencherCampo('saida-61-200-25', saidaAtraso25);
-            preencherCampo('chegada-61-200-25', chegadaAtraso25);
-            preencherCampo('saida-61-200-100', saidaAtraso100);
-            preencherCampo('chegada-61-200-100', chegadaAtraso100);
-            preencherCampo('saida-61-200-ad', saidaAdiantamento);
-            preencherCampo('chegada-61-200-ad', chegadaAdiantamento);
-            preencherCampo('saida-61-200-ad-dist', saidaAdiantamentoDist);
-            preencherCampo('chegada-61-200-ad-dist', chegadaAdiantamentoDist);
+        if (campo) {
+            campo.value = fmtHM(valor);
         }
     }
-);
+
+    if (tempoViagem >= 0 && tempoViagem <= 30) {
+        preencherCampo('saida-0-30-25', saidaAtraso25);
+        preencherCampo('chegada-0-30-25', chegadaAtraso25);
+
+        preencherCampo('saida-0-30-100', saidaAtraso100);
+        preencherCampo('chegada-0-30-100', chegadaAtraso100);
+
+        preencherCampo('saida-0-30-ad', saidaAdiantamento);
+        preencherCampo('chegada-0-30-ad', chegadaAdiantamento);
+
+        preencherCampo('saida-0-30-ad-dist', saidaAdiantamentoDist);
+        preencherCampo('chegada-0-30-ad-dist', chegadaAdiantamentoDist);
+    }
+
+    else if (tempoViagem > 30 && tempoViagem <= 60) {
+        preencherCampo('saida-31-60-25', saidaAtraso25);
+        preencherCampo('chegada-31-60-25', chegadaAtraso25);
+
+        preencherCampo('saida-31-60-100', saidaAtraso100);
+        preencherCampo('chegada-31-60-100', chegadaAtraso100);
+
+        preencherCampo('saida-31-60-ad', saidaAdiantamento);
+        preencherCampo('chegada-31-60-ad', chegadaAdiantamento);
+
+        preencherCampo('saida-31-60-ad-dist', saidaAdiantamentoDist);
+        preencherCampo('chegada-31-60-ad-dist', chegadaAdiantamentoDist);
+    }
+
+    else if (tempoViagem > 60 && tempoViagem <= 200) {
+        preencherCampo('saida-61-200-25', saidaAtraso25);
+        preencherCampo('chegada-61-200-25', chegadaAtraso25);
+
+        preencherCampo('saida-61-200-100', saidaAtraso100);
+        preencherCampo('chegada-61-200-100', chegadaAtraso100);
+
+        preencherCampo('saida-61-200-ad', saidaAdiantamento);
+        preencherCampo('chegada-61-200-ad', chegadaAdiantamento);
+
+        preencherCampo('saida-61-200-ad-dist', saidaAdiantamentoDist);
+        preencherCampo('chegada-61-200-ad-dist', chegadaAdiantamentoDist);
+    }
+});
 
 
 // ============================================================
 // BOTÃO LIMPAR
 // ============================================================
 
-limparButton.addEventListener(
-    'click',
-    () => {
-
-        clearInputFields();
-
-        clearFields();
-    }
-);
+limparButton.addEventListener('click', () => {
+    clearInputFields();
+    clearFields();
+});
 
 
 // ============================================================
-// NEVE NAS LATERAIS (FUNDO AZUL ESCURO)
+// NEVE NAS LATERAIS
 // ============================================================
 
 (function iniciarNeveLateral() {
     const canvas = document.getElementById('neve-lateral');
+
     if (!canvas) return;
 
     const ctx = canvas.getContext('2d');
     const maxContainerWidth = 1100;
+
     let width = 0;
     let height = 0;
     let flocos = [];
@@ -1307,6 +942,7 @@ limparButton.addEventListener(
     function criarFloco(aleatorioY = false) {
         const margem = faixaLateralDisponivel();
         const ladoEsquerdo = Math.random() < 0.5;
+
         const x = ladoEsquerdo
             ? Math.random() * margem
             : width - Math.random() * margem;
@@ -1324,22 +960,32 @@ limparButton.addEventListener(
 
     function configurarFlocos() {
         const margem = faixaLateralDisponivel();
-        const quantidade = margem > 20 ? Math.min(70, Math.floor(margem / 2.2)) : 0;
-        flocos = Array.from({ length: quantidade }, () => criarFloco(true));
+
+        const quantidade = margem > 20
+            ? Math.min(70, Math.floor(margem / 2.2))
+            : 0;
+
+        flocos = Array.from(
+            { length: quantidade },
+            () => criarFloco(true)
+        );
     }
 
     function animar() {
         ctx.clearRect(0, 0, width, height);
+
         const margem = faixaLateralDisponivel();
 
         if (margem > 20 && flocos.length > 0) {
             for (let i = 0; i < flocos.length; i++) {
                 const f = flocos[i];
+
                 f.y += f.velocidadeY;
                 f.balanco += f.velBalanco;
                 f.x += Math.sin(f.balanco) * 0.45;
 
                 const naEsquerda = f.x < width / 2;
+
                 if (naEsquerda && f.x > margem - 4) {
                     f.x = margem - 4;
                 } else if (!naEsquerda && f.x < width - margem + 4) {
@@ -1376,17 +1022,11 @@ limparButton.addEventListener(
 // INICIALIZAÇÃO
 // ============================================================
 
-document.addEventListener(
-    'DOMContentLoaded',
-    () => {
+document.addEventListener('DOMContentLoaded', () => {
+    console.log('Sistema de programação iniciado.');
 
-        console.log(
-            'Sistema de programação iniciado.'
-        );
-
-        console.log(
-            'API:',
-            'https://info-bus-fortaleza.vercel.app/api/programacao/{linha}'
-        );
-    }
-);
+    console.log(
+        'API:',
+        'https://info-bus-fortaleza.vercel.app/api/programacao/{linha}'
+    );
+});
