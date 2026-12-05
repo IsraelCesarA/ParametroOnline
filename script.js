@@ -361,7 +361,6 @@ function extrairParesIntervalo2para1(tabelaEncontrada) {
         return [];
     }
 
-    // Achata os pontos de inicio e fim de todos os trechos na ordem da tabela
     const pontos = [];
     for (const trecho of tabelaEncontrada.trechos) {
         if (trecho.inicio && typeof trecho.inicio === 'object') {
@@ -376,7 +375,6 @@ function extrairParesIntervalo2para1(tabelaEncontrada) {
     for (let i = 0; i < pontos.length; i++) {
         const pontoAtual = pontos[i];
         if (Number(pontoAtual.codigoPassagem) === 2) {
-            // Procura o próximo ponto com codigoPassagem === 1
             let proximoTipo1 = null;
             for (let j = i + 1; j < pontos.length; j++) {
                 if (Number(pontos[j].codigoPassagem) === 1) {
@@ -450,6 +448,17 @@ function formatarTempoRestanteChegada(saidaPrevistaStr, chegadaManualStr) {
     };
 }
 
+function calcularSaidaMaisChegadaManual(saidaPrevistaStr, chegadaManualStr) {
+    const saidaMin = parseHM(saidaPrevistaStr);
+    const chegadaMin = normalizarHoraDigitada(chegadaManualStr);
+
+    if (saidaMin === null || chegadaMin === null) {
+        return '--:--';
+    }
+
+    return fmtHM(saidaMin + chegadaMin);
+}
+
 function renderizarIntervalosPassagem2para1(tabelaEncontrada) {
     const tbody = document.getElementById('tbody-intervalos-tipo4');
     if (!tbody) return;
@@ -481,12 +490,6 @@ function renderizarIntervalosPassagem2para1(tabelaEncontrada) {
     }
 
     pares.forEach((item, idx) => {
-        const saidaMin = parseHM(item.saidaPrevista);
-        const horaSaidaComIntervalo =
-            saidaMin !== null && item.intervaloMin !== null
-                ? fmtHM(saidaMin + item.intervaloMin)
-                : '--:--';
-
         const intervaloTexto =
             item.intervaloMin !== null ? `${item.intervaloMin} min` : '--';
 
@@ -508,26 +511,31 @@ function renderizarIntervalosPassagem2para1(tabelaEncontrada) {
             <td>
                 <span class="tempo-restante-badge">...</span>
             </td>
-            <td><strong>${horaSaidaComIntervalo}</strong></td>
+            <td><strong class="saida-mais-chegada">--:--</strong></td>
         `;
 
         const inputChegada = tr.querySelector('.input-hora-manual');
         const badgeRestante = tr.querySelector('.tempo-restante-badge');
+        const saidaMaisChegadaEl = tr.querySelector('.saida-mais-chegada');
 
-        inputChegada.addEventListener('input', () => {
+        function atualizarCalculosLinha() {
             const res = formatarTempoRestanteChegada(item.saidaPrevista, inputChegada.value);
             badgeRestante.textContent = res.texto;
             badgeRestante.className = res.classe;
-        });
+            saidaMaisChegadaEl.textContent = calcularSaidaMaisChegadaManual(
+                item.saidaPrevista,
+                inputChegada.value
+            );
+        }
+
+        inputChegada.addEventListener('input', atualizarCalculosLinha);
 
         inputChegada.addEventListener('blur', () => {
             const min = normalizarHoraDigitada(inputChegada.value);
             if (min !== null) {
                 inputChegada.value = fmtHM(min);
-                const res = formatarTempoRestanteChegada(item.saidaPrevista, inputChegada.value);
-                badgeRestante.textContent = res.texto;
-                badgeRestante.className = res.classe;
             }
+            atualizarCalculosLinha();
         });
 
         tbody.appendChild(tr);
