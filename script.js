@@ -1198,6 +1198,97 @@ limparButton.addEventListener(
 
 
 // ============================================================
+// NEVE NAS LATERAIS (FUNDO AZUL ESCURO)
+// ============================================================
+
+(function iniciarNeveLateral() {
+    const canvas = document.getElementById('neve-lateral');
+    if (!canvas) return;
+
+    const ctx = canvas.getContext('2d');
+    const maxContainerWidth = 1100;
+    let width = 0;
+    let height = 0;
+    let flocos = [];
+
+    function resize() {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+    }
+
+    function faixaLateralDisponivel() {
+        return Math.max(0, (width - maxContainerWidth) / 2);
+    }
+
+    function criarFloco(aleatorioY = false) {
+        const margem = faixaLateralDisponivel();
+        const ladoEsquerdo = Math.random() < 0.5;
+        const x = ladoEsquerdo
+            ? Math.random() * margem
+            : width - Math.random() * margem;
+
+        return {
+            x,
+            y: aleatorioY ? Math.random() * height : -10,
+            raio: 1.5 + Math.random() * 2.5,
+            velocidadeY: 0.6 + Math.random() * 1.2,
+            balanco: Math.random() * Math.PI * 2,
+            velBalanco: 0.01 + Math.random() * 0.02,
+            opacidade: 0.35 + Math.random() * 0.55
+        };
+    }
+
+    function configurarFlocos() {
+        const margem = faixaLateralDisponivel();
+        const quantidade = margem > 20 ? Math.min(70, Math.floor(margem / 2.2)) : 0;
+        flocos = Array.from({ length: quantidade }, () => criarFloco(true));
+    }
+
+    function animar() {
+        ctx.clearRect(0, 0, width, height);
+        const margem = faixaLateralDisponivel();
+
+        if (margem > 20 && flocos.length > 0) {
+            for (let i = 0; i < flocos.length; i++) {
+                const f = flocos[i];
+                f.y += f.velocidadeY;
+                f.balanco += f.velBalanco;
+                f.x += Math.sin(f.balanco) * 0.45;
+
+                const naEsquerda = f.x < width / 2;
+                if (naEsquerda && f.x > margem - 4) {
+                    f.x = margem - 4;
+                } else if (!naEsquerda && f.x < width - margem + 4) {
+                    f.x = width - margem + 4;
+                }
+
+                if (f.y > height + 10) {
+                    flocos[i] = criarFloco(false);
+                    continue;
+                }
+
+                ctx.beginPath();
+                ctx.arc(f.x, f.y, f.raio, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(255, 255, 255, ${f.opacidade})`;
+                ctx.fill();
+            }
+        }
+
+        requestAnimationFrame(animar);
+    }
+
+    window.addEventListener('resize', () => {
+        resize();
+        configurarFlocos();
+    });
+
+    resize();
+    configurarFlocos();
+    animar();
+})();
+
+
+// ============================================================
 // INICIALIZAÇÃO
 // ============================================================
 
