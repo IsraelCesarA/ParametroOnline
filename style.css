@@ -275,7 +275,7 @@ header {
     width: 90px !important;
 }
 
-/* --- SEÇÃO DE INTERVALOS TIPO 4 --- */
+/* --- SEÇÃO DE INTERVALOS TIPO 2 -> 1 --- */
 .intervalos-tipo4-container {
     margin-top: 25px;
     padding-top: 15px;
@@ -339,7 +339,7 @@ header {
 }
 
 .input-hora-manual {
-    width: 82px;
+    width: 76px;
     padding: 4px 6px;
     border: 1px solid var(--border-color);
     border-radius: 3px;
