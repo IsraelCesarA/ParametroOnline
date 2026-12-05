@@ -7,7 +7,6 @@ function parseHM(s) {
     if (!s) return null;
 
     const partes = String(s).trim().split(':');
-
     if (partes.length < 2) return null;
 
     const hh = Number(partes[0]);
@@ -97,7 +96,9 @@ async function fetchHorariosFromAPI(linha) {
         console.log('Status da API:', response.status);
 
         if (!response.ok) {
-            throw new Error(`HTTP ${response.status} - ${response.statusText}`);
+            throw new Error(
+                `HTTP ${response.status} - ${response.statusText}`
+            );
         }
 
         const dados = await response.json();
@@ -171,7 +172,11 @@ function extrairHora(valor) {
 // ENCONTRAR HORA FINAL
 // ============================================================
 
-function findHoraFinal(dadosDaAPI, tabelaProcurada, horaInicialProcurada) {
+function findHoraFinal(
+    dadosDaAPI,
+    tabelaProcurada,
+    horaInicialProcurada
+) {
     if (!dadosDaAPI) return null;
 
     const tabelas = obterTabelas(dadosDaAPI);
@@ -181,10 +186,12 @@ function findHoraFinal(dadosDaAPI, tabelaProcurada, horaInicialProcurada) {
         return null;
     }
 
-    const numeroTabelaInput = String(tabelaProcurada).trim().toUpperCase();
+    const numeroTabelaInput =
+        String(tabelaProcurada).trim().toUpperCase();
 
     for (const tabela of tabelas) {
-        const numeroTabelaApi = String(tabela.numero ?? '').trim().toUpperCase();
+        const numeroTabelaApi =
+            String(tabela.numero ?? '').trim().toUpperCase();
 
         if (numeroTabelaApi !== numeroTabelaInput) continue;
         if (!Array.isArray(tabela.trechos)) continue;
@@ -213,7 +220,8 @@ function normalizarHoraDigitada(valor) {
 
     const limpo = String(valor).trim();
 
-    const matchDoisPontos = limpo.match(/^(\d{1,2}):(\d{1,2})$/);
+    const matchDoisPontos =
+        limpo.match(/^(\d{1,2}):(\d{1,2})$/);
 
     if (matchDoisPontos) {
         const hh = Number(matchDoisPontos[1]);
@@ -294,8 +302,11 @@ function extrairParesIntervalo2para1(tabelaEncontrada) {
             }
 
             if (proximoTipo1) {
-                const horaInicioInt = extrairHora(pontoAtual.horario);
-                const horaSaidaPrev = extrairHora(proximoTipo1.horario);
+                const horaInicioInt =
+                    extrairHora(pontoAtual.horario);
+
+                const horaSaidaPrev =
+                    extrairHora(proximoTipo1.horario);
 
                 const intervaloMin = calcularDiferencaMinutos(
                     horaInicioInt,
@@ -322,10 +333,13 @@ function extrairParesIntervalo2para1(tabelaEncontrada) {
 
 
 // ============================================================
-// CALCULAR TEMPO RESTANTE DA CHEGADA
+// CALCULAR TEMPO RESTANTE
 // ============================================================
 
-function formatarTempoRestanteChegada(saidaPrevistaStr, chegadaManualStr) {
+function formatarTempoRestanteChegada(
+    saidaPrevistaStr,
+    chegadaManualStr
+) {
     const saidaMin = parseHM(saidaPrevistaStr);
     const chegadaMin = normalizarHoraDigitada(chegadaManualStr);
 
@@ -352,7 +366,11 @@ function formatarTempoRestanteChegada(saidaPrevistaStr, chegadaManualStr) {
     if (diff > 0) {
         return {
             texto: `${diff} min (${hh}:${mm} restantes)`,
-            classe: `tempo-restante-badge ${diff <= 5 ? 'tempo-restante-alerta' : 'tempo-restante-ok'}`
+            classe: `tempo-restante-badge ${
+                diff <= 5
+                    ? 'tempo-restante-alerta'
+                    : 'tempo-restante-ok'
+            }`
         };
     }
 
@@ -371,31 +389,36 @@ function formatarTempoRestanteChegada(saidaPrevistaStr, chegadaManualStr) {
 
 
 // ============================================================
-// CORREÇÃO: SAÍDA + CHEGADA MANUAL
+// CORREÇÃO DA COLUNA SAÍDA + CHEGADA
 // ============================================================
 
-function calcularSaidaMaisChegadaManual(saidaPrevistaStr, chegadaManualStr) {
+function calcularSaidaMaisChegadaManual(
+    inicioIntervaloStr,
+    saidaPrevistaStr,
+    chegadaManualStr
+) {
+    const inicioMin = parseHM(inicioIntervaloStr);
     const saidaMin = parseHM(saidaPrevistaStr);
     const chegadaMin = normalizarHoraDigitada(chegadaManualStr);
 
-    if (saidaMin === null || chegadaMin === null) {
+    if (
+        inicioMin === null ||
+        saidaMin === null ||
+        chegadaMin === null
+    ) {
         return '--:--';
     }
 
-    // Calcula a diferença entre a saída prevista e a chegada manual.
-    let diferenca = chegadaMin - saidaMin;
+    // Calcula quanto tempo passou desde o início do intervalo.
+    let tempoDecorrido = chegadaMin - inicioMin;
 
-    // Ajusta a diferença quando existe passagem pela meia-noite.
-    if (diferenca < -720) {
-        diferenca += 24 * 60;
-    } else if (diferenca > 720) {
-        diferenca -= 24 * 60;
+    // Ajusta quando a chegada acontece após a meia-noite.
+    if (tempoDecorrido < 0) {
+        tempoDecorrido += 24 * 60;
     }
 
-    // Soma a diferença à chegada manual.
-    const resultado = chegadaMin + Math.abs(diferenca);
-
-    return fmtHM(resultado);
+    // Soma o tempo decorrido à saída prevista.
+    return fmtHM(saidaMin + tempoDecorrido);
 }
 
 
@@ -436,13 +459,17 @@ function renderizarIntervalosPassagem2para1(tabelaEncontrada) {
 
     pares.forEach((item, idx) => {
         const intervaloTexto =
-            item.intervaloMin !== null ? `${item.intervaloMin} min` : '--';
+            item.intervaloMin !== null
+                ? `${item.intervaloMin} min`
+                : '--';
 
         const tr = document.createElement('tr');
 
         tr.innerHTML = `
             <td>${item.posto}</td>
-            <td class="coluna-destaque">${item.inicioIntervalo || '--:--'}</td>
+            <td class="coluna-destaque">
+                ${item.inicioIntervalo || '--:--'}
+            </td>
             <td>${item.saidaPrevista || '--:--'}</td>
             <td><strong>${intervaloTexto}</strong></td>
             <td>
@@ -457,14 +484,22 @@ function renderizarIntervalosPassagem2para1(tabelaEncontrada) {
             <td>
                 <span class="tempo-restante-badge">...</span>
             </td>
-            <td><strong class="saida-mais-chegada">--:--</strong></td>
+            <td>
+                <strong class="saida-mais-chegada">--:--</strong>
+            </td>
         `;
 
-        const inputChegada = tr.querySelector('.input-hora-manual');
-        const badgeRestante = tr.querySelector('.tempo-restante-badge');
-        const saidaMaisChegadaEl = tr.querySelector('.saida-mais-chegada');
+        const inputChegada =
+            tr.querySelector('.input-hora-manual');
+
+        const badgeRestante =
+            tr.querySelector('.tempo-restante-badge');
+
+        const saidaMaisChegadaEl =
+            tr.querySelector('.saida-mais-chegada');
 
         function atualizarCalculosLinha() {
+            // Mantém o cálculo original do tempo restante.
             const res = formatarTempoRestanteChegada(
                 item.saidaPrevista,
                 inputChegada.value
@@ -473,13 +508,19 @@ function renderizarIntervalosPassagem2para1(tabelaEncontrada) {
             badgeRestante.textContent = res.texto;
             badgeRestante.className = res.classe;
 
-            saidaMaisChegadaEl.textContent = calcularSaidaMaisChegadaManual(
-                item.saidaPrevista,
-                inputChegada.value
-            );
+            // Novo cálculo da coluna Saída + Chegada.
+            saidaMaisChegadaEl.textContent =
+                calcularSaidaMaisChegadaManual(
+                    item.inicioIntervalo,
+                    item.saidaPrevista,
+                    inputChegada.value
+                );
         }
 
-        inputChegada.addEventListener('input', atualizarCalculosLinha);
+        inputChegada.addEventListener(
+            'input',
+            atualizarCalculosLinha
+        );
 
         inputChegada.addEventListener('blur', () => {
             const min = normalizarHoraDigitada(inputChegada.value);
@@ -531,7 +572,9 @@ if (
     !tabelaSelect ||
     !horaInicialSelect
 ) {
-    console.error('Erro: um ou mais elementos HTML não foram encontrados.');
+    console.error(
+        'Erro: um ou mais elementos HTML não foram encontrados.'
+    );
 }
 
 
@@ -552,10 +595,14 @@ async function carregarTabelas() {
 
     linhaAtual = linha;
 
-    tabelaSelect.innerHTML = '<option value="">Carregando...</option>';
+    tabelaSelect.innerHTML =
+        '<option value="">Carregando...</option>';
+
     tabelaSelect.disabled = true;
 
-    horaInicialSelect.innerHTML = '<option value=""></option>';
+    horaInicialSelect.innerHTML =
+        '<option value=""></option>';
+
     horaInicialSelect.disabled = true;
 
     renderizarIntervalosPassagem2para1(null);
@@ -564,11 +611,15 @@ async function carregarTabelas() {
 
     dadosDaAPI = programacao;
 
-    tabelaSelect.innerHTML = '<option value=""></option>';
+    tabelaSelect.innerHTML =
+        '<option value=""></option>';
 
     if (!programacao) {
-        tabelaSelect.innerHTML = '<option value="">Erro ao consultar API</option>';
+        tabelaSelect.innerHTML =
+            '<option value="">Erro ao consultar API</option>';
+
         linhaAtual = '';
+
         return;
     }
 
@@ -577,7 +628,9 @@ async function carregarTabelas() {
     console.log('Quantidade de tabelas:', tabelas.length);
 
     if (!tabelas.length) {
-        tabelaSelect.innerHTML = '<option value="">Sem tabelas</option>';
+        tabelaSelect.innerHTML =
+            '<option value="">Sem tabelas</option>';
+
         return;
     }
 
@@ -597,7 +650,10 @@ async function carregarTabelas() {
     });
 
     for (const tabela of tabelasOrdenadas) {
-        if (tabela.numero === undefined || tabela.numero === null) {
+        if (
+            tabela.numero === undefined ||
+            tabela.numero === null
+        ) {
             continue;
         }
 
@@ -646,7 +702,9 @@ linhaInput.addEventListener('blur', async () => {
 tabelaSelect.addEventListener('change', (e) => {
     const tabelaSelecionada = e.target.value;
 
-    horaInicialSelect.innerHTML = '<option value=""></option>';
+    horaInicialSelect.innerHTML =
+        '<option value=""></option>';
+
     horaInicialSelect.disabled = true;
 
     if (!tabelaSelecionada || !dadosDaAPI) {
@@ -662,7 +720,10 @@ tabelaSelect.addEventListener('change', (e) => {
 
     renderizarIntervalosPassagem2para1(tabelaEncontrada);
 
-    if (!tabelaEncontrada || !Array.isArray(tabelaEncontrada.trechos)) {
+    if (
+        !tabelaEncontrada ||
+        !Array.isArray(tabelaEncontrada.trechos)
+    ) {
         console.warn('Tabela não encontrada:', tabelaSelecionada);
         return;
     }
@@ -682,7 +743,9 @@ tabelaSelect.addEventListener('change', (e) => {
             trecho.inicio.postoControle !== undefined &&
             trecho.inicio.postoControle !== null
         ) {
-            nomePosto = String(trecho.inicio.postoControle).trim();
+            nomePosto = String(
+                trecho.inicio.postoControle
+            ).trim();
         }
 
         horarios.push({
@@ -737,12 +800,16 @@ calcularButton.addEventListener('click', () => {
     const horaInicialInputVal = horaInicialSelect.value;
 
     if (!linha || !tabela || !horaInicialInputVal) {
-        alert('Por favor, preencha a Linha, Tabela e Hora Inicial.');
+        alert(
+            'Por favor, preencha a Linha, Tabela e Hora Inicial.'
+        );
         return;
     }
 
     if (!dadosDaAPI) {
-        alert('Os dados da API não foram carregados. Consulte a linha novamente.');
+        alert(
+            'Os dados da API não foram carregados. Consulte a linha novamente.'
+        );
         return;
     }
 
@@ -762,7 +829,10 @@ calcularButton.addEventListener('click', () => {
     const horaInicial = parseHM(horaInicialInputVal);
     const horaFinalMin = parseHM(horaFinal);
 
-    if (horaInicial === null || horaFinalMin === null) {
+    if (
+        horaInicial === null ||
+        horaFinalMin === null
+    ) {
         alert('Não foi possível interpretar os horários.');
         return;
     }
@@ -773,8 +843,11 @@ calcularButton.addEventListener('click', () => {
         tempoViagem += 24 * 60;
     }
 
-    const campoHoraFinal = document.getElementById('hora-final');
-    const campoTempoViagem = document.getElementById('tempo-viagem');
+    const campoHoraFinal =
+        document.getElementById('hora-final');
+
+    const campoTempoViagem =
+        document.getElementById('tempo-viagem');
 
     if (campoHoraFinal) {
         campoHoraFinal.value = horaFinal;
@@ -784,7 +857,9 @@ calcularButton.addEventListener('click', () => {
         campoTempoViagem.innerText = tempoViagem;
     }
 
-    // PARÂMETROS ORIGINAIS PRESERVADOS
+    // ========================================================
+    // PARÂMETROS ORIGINAIS - NÃO ALTERADOS
+    // ========================================================
 
     let params = {};
 
@@ -816,7 +891,9 @@ calcularButton.addEventListener('click', () => {
     }
 
     else {
-        alert('Tempo de viagem fora do intervalo de 0 a 200 minutos.');
+        alert(
+            'Tempo de viagem fora do intervalo de 0 a 200 minutos.'
+        );
         return;
     }
 
@@ -836,17 +913,29 @@ calcularButton.addEventListener('click', () => {
         tempoViagem * (params.atraso100 / 100)
     );
 
-    const saidaAdiantamento = horaInicial - adiantamentoLimiteMin;
-    const chegadaAdiantamento = horaFinalMin - adiantamentoLimiteMin;
+    const saidaAdiantamento =
+        horaInicial - adiantamentoLimiteMin;
 
-    const saidaAdiantamentoDist = horaInicial - distorcaoLimiteMin;
-    const chegadaAdiantamentoDist = horaFinalMin - distorcaoLimiteMin;
+    const chegadaAdiantamento =
+        horaFinalMin - adiantamentoLimiteMin;
 
-    const saidaAtraso25 = horaInicial + atraso25LimiteMin;
-    const chegadaAtraso25 = horaFinalMin + atraso25LimiteMin;
+    const saidaAdiantamentoDist =
+        horaInicial - distorcaoLimiteMin;
 
-    const saidaAtraso100 = horaInicial + atraso100LimiteMin;
-    const chegadaAtraso100 = horaFinalMin + atraso100LimiteMin;
+    const chegadaAdiantamentoDist =
+        horaFinalMin - distorcaoLimiteMin;
+
+    const saidaAtraso25 =
+        horaInicial + atraso25LimiteMin;
+
+    const chegadaAtraso25 =
+        horaFinalMin + atraso25LimiteMin;
+
+    const saidaAtraso100 =
+        horaInicial + atraso100LimiteMin;
+
+    const chegadaAtraso100 =
+        horaFinalMin + atraso100LimiteMin;
 
     document.querySelectorAll('.sub-category input').forEach(input => {
         input.value = '';
@@ -915,7 +1004,7 @@ limparButton.addEventListener('click', () => {
 
 
 // ============================================================
-// NEVE NAS LATERAIS
+// NEVE NAS LATERAIS - FUNDO AZUL ESCURO
 // ============================================================
 
 (function iniciarNeveLateral() {
@@ -936,7 +1025,10 @@ limparButton.addEventListener('click', () => {
     }
 
     function faixaLateralDisponivel() {
-        return Math.max(0, (width - maxContainerWidth) / 2);
+        return Math.max(
+            0,
+            (width - maxContainerWidth) / 2
+        );
     }
 
     function criarFloco(aleatorioY = false) {
@@ -988,7 +1080,10 @@ limparButton.addEventListener('click', () => {
 
                 if (naEsquerda && f.x > margem - 4) {
                     f.x = margem - 4;
-                } else if (!naEsquerda && f.x < width - margem + 4) {
+                } else if (
+                    !naEsquerda &&
+                    f.x < width - margem + 4
+                ) {
                     f.x = width - margem + 4;
                 }
 
@@ -998,8 +1093,18 @@ limparButton.addEventListener('click', () => {
                 }
 
                 ctx.beginPath();
-                ctx.arc(f.x, f.y, f.raio, 0, Math.PI * 2);
-                ctx.fillStyle = `rgba(255, 255, 255, ${f.opacidade})`;
+
+                ctx.arc(
+                    f.x,
+                    f.y,
+                    f.raio,
+                    0,
+                    Math.PI * 2
+                );
+
+                ctx.fillStyle =
+                    `rgba(255, 255, 255, ${f.opacidade})`;
+
                 ctx.fill();
             }
         }
