@@ -88,7 +88,7 @@ function clearInputFields() {
 
     linhaAtual = '';
 
-    renderizarIntervalosTipo4(null);
+    renderizarIntervalosPassagem2para1(null);
 }
 
 
@@ -314,58 +314,8 @@ function findHoraFinal(
 
 
 // ============================================================
-// INTERVALOS TIPO 4 (CHEGADA / SAÍDA E TEMPO RESTANTE)
+// INTERVALOS: PASSAGEM 2 (INÍCIO) -> PASSAGEM 1 (FIM / SAÍDA)
 // ============================================================
-
-function isTipoQuatro(trecho) {
-    if (!trecho || typeof trecho !== 'object') {
-        return false;
-    }
-
-    const candidatos = [
-        trecho.tipo,
-        trecho.tipoPassagem,
-        trecho.tipoViagem,
-        trecho.tipoIntervalo,
-        trecho.codigoTipo,
-        trecho.categoria,
-        trecho.inicio && trecho.inicio.tipo,
-        trecho.fim && trecho.fim.tipo
-    ];
-
-    return candidatos.some(valor => {
-        if (valor === undefined || valor === null) {
-            return false;
-        }
-        const texto = String(valor).trim();
-        return texto === '4' || /^tipo\s*4$/i.test(texto) || /intervalo/i.test(texto);
-    });
-}
-
-function formatarMinutosRestantes(minutosDiff) {
-    const absMin = Math.abs(minutosDiff);
-    const hh = String(Math.floor(absMin / 60)).padStart(2, '0');
-    const mm = String(absMin % 60).padStart(2, '0');
-
-    if (minutosDiff > 0) {
-        return {
-            texto: `${minutosDiff} min (${hh}:${mm} restantes)`,
-            classe: minutosDiff <= 5 ? 'tempo-restante-alerta' : 'tempo-restante-ok'
-        };
-    }
-
-    if (minutosDiff === 0) {
-        return {
-            texto: '0 min (no horário)',
-            classe: 'tempo-restante-alerta'
-        };
-    }
-
-    return {
-        texto: `-${absMin} min (-${hh}:${mm} excedido)`,
-        classe: 'tempo-restante-vencido'
-    };
-}
 
 function normalizarHoraDigitada(valor) {
     if (!valor) return null;
@@ -393,40 +343,123 @@ function normalizarHoraDigitada(valor) {
     return null;
 }
 
-function calcularTempoRestanteLinha(horaReferenciaStr, horaPreenchidaStr, spanResultado) {
-    if (!spanResultado) return;
+function calcularDiferencaMinutos(horaInicioStr, horaFimStr) {
+    const iniMin = parseHM(horaInicioStr);
+    const fimMin = parseHM(horaFimStr);
 
-    const refMin = parseHM(horaReferenciaStr);
-    const realMin = normalizarHoraDigitada(horaPreenchidaStr);
+    if (iniMin === null || fimMin === null) return null;
 
-    if (refMin === null || realMin === null) {
-        spanResultado.textContent = '...';
-        spanResultado.className = 'tempo-restante-badge';
-        return;
+    let diff = fimMin - iniMin;
+    if (diff < 0) {
+        diff += 24 * 60;
+    }
+    return diff;
+}
+
+function extrairParesIntervalo2para1(tabelaEncontrada) {
+    if (!tabelaEncontrada || !Array.isArray(tabelaEncontrada.trechos)) {
+        return [];
     }
 
-    let diff = refMin - realMin;
+    // Achata os pontos de inicio e fim de todos os trechos na ordem da tabela
+    const pontos = [];
+    for (const trecho of tabelaEncontrada.trechos) {
+        if (trecho.inicio && typeof trecho.inicio === 'object') {
+            pontos.push(trecho.inicio);
+        }
+        if (trecho.fim && typeof trecho.fim === 'object') {
+            pontos.push(trecho.fim);
+        }
+    }
 
+    const pares = [];
+    for (let i = 0; i < pontos.length; i++) {
+        const pontoAtual = pontos[i];
+        if (Number(pontoAtual.codigoPassagem) === 2) {
+            // Procura o próximo ponto com codigoPassagem === 1
+            let proximoTipo1 = null;
+            for (let j = i + 1; j < pontos.length; j++) {
+                if (Number(pontos[j].codigoPassagem) === 1) {
+                    proximoTipo1 = pontos[j];
+                    break;
+                }
+            }
+
+            if (proximoTipo1) {
+                const horaInicioInt = extrairHora(pontoAtual.horario);
+                const horaSaidaPrev = extrairHora(proximoTipo1.horario);
+                const intervaloMin = calcularDiferencaMinutos(horaInicioInt, horaSaidaPrev);
+
+                const posto =
+                    pontoAtual.postoControle ||
+                    proximoTipo1.postoControle ||
+                    'Posto de Controle';
+
+                pares.push({
+                    posto: String(posto).trim(),
+                    inicioIntervalo: horaInicioInt,
+                    saidaPrevista: horaSaidaPrev,
+                    intervaloMin
+                });
+            }
+        }
+    }
+
+    return pares;
+}
+
+function formatarTempoRestanteChegada(saidaPrevistaStr, chegadaManualStr) {
+    const saidaMin = parseHM(saidaPrevistaStr);
+    const chegadaMin = normalizarHoraDigitada(chegadaManualStr);
+
+    if (saidaMin === null || chegadaMin === null) {
+        return {
+            texto: '...',
+            classe: 'tempo-restante-badge'
+        };
+    }
+
+    let diff = saidaMin - chegadaMin;
     if (diff < -720) {
         diff += 24 * 60;
     } else if (diff > 720) {
         diff -= 24 * 60;
     }
 
-    const info = formatarMinutosRestantes(diff);
-    spanResultado.textContent = info.texto;
-    spanResultado.className = `tempo-restante-badge ${info.classe}`;
+    const absMin = Math.abs(diff);
+    const hh = String(Math.floor(absMin / 60)).padStart(2, '0');
+    const mm = String(absMin % 60).padStart(2, '0');
+
+    if (diff > 0) {
+        return {
+            texto: `${diff} min (${hh}:${mm} restantes)`,
+            classe: `tempo-restante-badge ${diff <= 5 ? 'tempo-restante-alerta' : 'tempo-restante-ok'}`
+        };
+    }
+
+    if (diff === 0) {
+        return {
+            texto: '0 min (na saída)',
+            classe: 'tempo-restante-badge tempo-restante-alerta'
+        };
+    }
+
+    return {
+        texto: `-${absMin} min (-${hh}:${mm} atrasado)`,
+        classe: 'tempo-restante-badge tempo-restante-vencido'
+    };
 }
 
-function renderizarIntervalosTipo4(tabelaEncontrada) {
-    if (!tbodyIntervalosTipo4) return;
+function renderizarIntervalosPassagem2para1(tabelaEncontrada) {
+    const tbody = document.getElementById('tbody-intervalos-tipo4');
+    if (!tbody) return;
 
-    tbodyIntervalosTipo4.innerHTML = '';
+    tbody.innerHTML = '';
 
     if (!tabelaEncontrada || !Array.isArray(tabelaEncontrada.trechos)) {
-        tbodyIntervalosTipo4.innerHTML = `
+        tbody.innerHTML = `
             <tr>
-                <td colspan="6" class="intervalos-vazio">
+                <td colspan="7" class="intervalos-vazio">
                     Aguardando seleção de linha e tabela...
                 </td>
             </tr>
@@ -434,71 +467,70 @@ function renderizarIntervalosTipo4(tabelaEncontrada) {
         return;
     }
 
-    if (tabelaEncontrada.trechos.length > 0) {
-        console.log('Exemplo de trecho da tabela:', tabelaEncontrada.trechos[0]);
-    }
+    const pares = extrairParesIntervalo2para1(tabelaEncontrada);
 
-    const trechosTipo4 = tabelaEncontrada.trechos.filter(isTipoQuatro);
-
-    if (!trechosTipo4.length) {
-        tbodyIntervalosTipo4.innerHTML = `
+    if (!pares.length) {
+        tbody.innerHTML = `
             <tr>
-                <td colspan="6" class="intervalos-vazio">
-                    Nenhum registro do tipo 4 encontrado nesta tabela.
+                <td colspan="7" class="intervalos-vazio">
+                    Nenhum par de passagem 2 (início) até passagem 1 (saída) encontrado nesta tabela.
                 </td>
             </tr>
         `;
         return;
     }
 
-    trechosTipo4.forEach((trecho, idx) => {
-        const chegada = extrairHora(trecho.fim && trecho.fim.horario);
-        const saida = extrairHora(trecho.inicio && trecho.inicio.horario);
-        const posto =
-            (trecho.inicio && trecho.inicio.postoControle) ||
-            (trecho.fim && trecho.fim.postoControle) ||
-            trecho.postoControle ||
-            trecho.local ||
-            `Intervalo ${idx + 1}`;
+    pares.forEach((item, idx) => {
+        const saidaMin = parseHM(item.saidaPrevista);
+        const horaSaidaComIntervalo =
+            saidaMin !== null && item.intervaloMin !== null
+                ? fmtHM(saidaMin + item.intervaloMin)
+                : '--:--';
 
-        const horaReferencia = saida || chegada;
+        const intervaloTexto =
+            item.intervaloMin !== null ? `${item.intervaloMin} min` : '--';
 
         const tr = document.createElement('tr');
         tr.innerHTML = `
-            <td class="coluna-destaque">4</td>
-            <td>${posto}</td>
-            <td>${chegada || '--:--'}</td>
-            <td>${saida || '--:--'}</td>
+            <td>${item.posto}</td>
+            <td class="coluna-destaque">${item.inicioIntervalo || '--:--'}</td>
+            <td>${item.saidaPrevista || '--:--'}</td>
+            <td><strong>${intervaloTexto}</strong></td>
             <td>
                 <input
                     type="text"
                     class="input-hora-manual"
                     placeholder="HH:MM"
                     maxlength="5"
-                    aria-label="Hora preenchida manualmente no intervalo ${idx + 1}"
+                    aria-label="Chegada preenchida manualmente no intervalo ${idx + 1}"
                 />
             </td>
             <td>
                 <span class="tempo-restante-badge">...</span>
             </td>
+            <td><strong>${horaSaidaComIntervalo}</strong></td>
         `;
 
-        const inputManual = tr.querySelector('.input-hora-manual');
+        const inputChegada = tr.querySelector('.input-hora-manual');
         const badgeRestante = tr.querySelector('.tempo-restante-badge');
 
-        inputManual.addEventListener('input', () => {
-            calcularTempoRestanteLinha(horaReferencia, inputManual.value, badgeRestante);
+        inputChegada.addEventListener('input', () => {
+            const res = formatarTempoRestanteChegada(item.saidaPrevista, inputChegada.value);
+            badgeRestante.textContent = res.texto;
+            badgeRestante.className = res.classe;
         });
 
-        inputManual.addEventListener('blur', () => {
-            const min = normalizarHoraDigitada(inputManual.value);
+        inputChegada.addEventListener('blur', () => {
+            const min = normalizarHoraDigitada(inputChegada.value);
             if (min !== null) {
-                inputManual.value = fmtHM(min);
-                calcularTempoRestanteLinha(horaReferencia, inputManual.value, badgeRestante);
+                inputChegada.value = fmtHM(min);
+                const res = formatarTempoRestanteChegada(item.saidaPrevista, inputChegada.value);
+                badgeRestante.textContent = res.texto;
+                badgeRestante.className = res.classe;
             }
         });
 
-        tbodyIntervalosTipo4.appendChild(tr);
+        tbody.appendChild(tr);
     });
 }
 
@@ -521,9 +553,6 @@ const tabelaSelect =
 
 const horaInicialSelect =
     document.getElementById('hora-inicial-select');
-
-const tbodyIntervalosTipo4 =
-    document.getElementById('tbody-intervalos-tipo4');
 
 
 // ============================================================
@@ -592,7 +621,7 @@ async function carregarTabelas() {
 
     horaInicialSelect.disabled = true;
 
-    renderizarIntervalosTipo4(null);
+    renderizarIntervalosPassagem2para1(null);
 
 
     const programacao =
@@ -757,7 +786,7 @@ tabelaSelect.addEventListener(
             !dadosDaAPI
         ) {
 
-            renderizarIntervalosTipo4(null);
+            renderizarIntervalosPassagem2para1(null);
             return;
         }
 
@@ -774,7 +803,7 @@ tabelaSelect.addEventListener(
             );
 
 
-        renderizarIntervalosTipo4(tabelaEncontrada);
+        renderizarIntervalosPassagem2para1(tabelaEncontrada);
 
 
         if (
