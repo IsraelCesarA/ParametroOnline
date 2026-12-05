@@ -456,6 +456,7 @@ function calcularSaidaMaisChegadaManual(saidaPrevistaStr, chegadaManualStr) {
         return '--:--';
     }
 
+    // Soma direta de Saída Prevista + Chegada Manual (em minutos do dia, formatado em HH:MM)
     return fmtHM(saidaMin + chegadaMin);
 }
 
