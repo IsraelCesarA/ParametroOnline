@@ -1339,7 +1339,6 @@ limparButton.addEventListener(
         ctx.lineTo(estrelaCadente.x, estrelaCadente.y);
         ctx.stroke();
 
-        // Núcleo brilhante da estrela
         ctx.fillStyle = '#FFFDF0';
         ctx.beginPath();
         ctx.arc(estrelaCadente.x, estrelaCadente.y, 3.8, 0, Math.PI * 2);
@@ -1356,11 +1355,11 @@ limparButton.addEventListener(
 
     const criancasEstado = {
         esquerda: {
-            xRel: 0.68,
+            xRel: 0.72,
             dir: 1,
             velocidade: 0.0018,
-            minRel: 0.48,
-            maxRel: 0.88,
+            minRel: 0.56,
+            maxRel: 0.90,
             corRoupa: '#E63946',
             fase: 0
         },
@@ -1436,6 +1435,100 @@ limparButton.addEventListener(
             estado.xRel = estado.minRel;
             estado.dir = 1;
         }
+    }
+
+    function desenharEstrelaTopo(x, y, raioExterno, raioInterno) {
+        ctx.save();
+        ctx.beginPath();
+        for (let i = 0; i < 10; i++) {
+            const raio = i % 2 === 0 ? raioExterno : raioInterno;
+            const angulo = -Math.PI / 2 + (i * Math.PI) / 5;
+            const px = x + Math.cos(angulo) * raio;
+            const py = y + Math.sin(angulo) * raio;
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+
+        const brilhoEstrela = 0.88 + Math.sin(tempo * 0.09) * 0.12;
+        ctx.fillStyle = `rgba(255, 223, 64, ${brilhoEstrela})`;
+        ctx.fill();
+        ctx.strokeStyle = '#FFF7B2';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    function desenharArvoreNatalComPisca(xCentro, chaoY, escala) {
+        // Tronco
+        ctx.fillStyle = '#5C3A21';
+        ctx.fillRect(xCentro - 6 * escala, chaoY - 11 * escala, 12 * escala, 11 * escala);
+
+        // Três camadas de ramos verdes
+        const camadas = [
+            { yBase: chaoY - 10 * escala, yTopo: chaoY - 36 * escala, metadeLarg: 26 * escala },
+            { yBase: chaoY - 26 * escala, yTopo: chaoY - 54 * escala, metadeLarg: 21 * escala },
+            { yBase: chaoY - 42 * escala, yTopo: chaoY - 69 * escala, metadeLarg: 15 * escala }
+        ];
+
+        camadas.forEach(c => {
+            ctx.fillStyle = '#166534';
+            ctx.beginPath();
+            ctx.moveTo(xCentro, c.yTopo);
+            ctx.lineTo(xCentro - c.metadeLarg, c.yBase);
+            ctx.lineTo(xCentro + c.metadeLarg, c.yBase);
+            ctx.closePath();
+            ctx.fill();
+
+            // Neve leve nas pontas dos ramos
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+            ctx.beginPath();
+            ctx.moveTo(xCentro, c.yTopo);
+            ctx.lineTo(xCentro - c.metadeLarg * 0.45, c.yTopo + (c.yBase - c.yTopo) * 0.35);
+            ctx.lineTo(xCentro + c.metadeLarg * 0.45, c.yTopo + (c.yBase - c.yTopo) * 0.35);
+            ctx.closePath();
+            ctx.fill();
+        });
+
+        // Pisca-pisca colorido piscando
+        const coresPisca = ['#FF3B30', '#FFD60A', '#30D158', '#64D2FF', '#FF9F0A', '#FF6482'];
+        const luzes = [
+            { dx: -13 * escala, dy: -15 * escala },
+            { dx: 0 * escala, dy: -18 * escala },
+            { dx: 13 * escala, dy: -15 * escala },
+            { dx: -10 * escala, dy: -31 * escala },
+            { dx: 2 * escala, dy: -34 * escala },
+            { dx: 11 * escala, dy: -30 * escala },
+            { dx: -7 * escala, dy: -47 * escala },
+            { dx: 7 * escala, dy: -47 * escala },
+            { dx: 0 * escala, dy: -56 * escala }
+        ];
+
+        luzes.forEach((luz, idx) => {
+            const acesa = Math.sin(tempo * 0.14 + idx * 1.15) > -0.15;
+            const cor = coresPisca[idx % coresPisca.length];
+            const lx = xCentro + luz.dx;
+            const ly = chaoY + luz.dy;
+
+            ctx.save();
+            ctx.globalAlpha = acesa ? 1 : 0.25;
+            ctx.fillStyle = cor;
+            ctx.beginPath();
+            ctx.arc(lx, ly, Math.max(2.2, 2.8 * escala), 0, Math.PI * 2);
+            ctx.fill();
+
+            if (acesa) {
+                ctx.fillStyle = cor;
+                ctx.globalAlpha = 0.28;
+                ctx.beginPath();
+                ctx.arc(lx, ly, Math.max(4.5, 6 * escala), 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.restore();
+        });
+
+        // Estrela brilhante no topo da árvore
+        desenharEstrelaTopo(xCentro, chaoY - 75 * escala, 9.5 * escala, 4.2 * escala);
     }
 
     function desenharLua(centroX, yBase, escala) {
@@ -1643,16 +1736,19 @@ limparButton.addEventListener(
             const escala = Math.min(1.22, Math.max(0.82, margem / 190));
             const chaoY = height - 42;
 
+            // Faixa esquerda: Lua + Casa com janela amarela + Árvore de Natal com pisca-pisca e estrela + 1 menino
             desenharLua(margem * 0.5, 84, escala);
             desenharChaoNevado(0, margem, chaoY);
-            desenharCasaComJanelaAmarela(margem * 0.32, chaoY, escala);
+            desenharCasaComJanelaAmarela(margem * 0.22, chaoY, escala * 0.88);
+            desenharArvoreNatalComPisca(margem * 0.52, chaoY, escala * 0.96);
             desenharCriancaEmMovimento(
                 margem * criancasEstado.esquerda.xRel,
                 chaoY,
-                escala * 1.15,
+                escala * 1.12,
                 criancasEstado.esquerda
             );
 
+            // Faixa direita: Boneco de neve + Crianças correndo
             const dirInicio = width - margem;
             desenharChaoNevado(dirInicio, margem, chaoY);
             desenharBonecoDeNeve(dirInicio + margem * 0.25, chaoY, escala * 1.05);
