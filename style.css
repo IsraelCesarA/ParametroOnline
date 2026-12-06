@@ -386,7 +386,7 @@ header {
     font-style: italic;
 }
 
-@media (max-width: 1220px) {
+@media (max-width: 1240px) {
     #neve-lateral {
         display: none;
     }
