@@ -1281,7 +1281,7 @@ limparButton.addEventListener(
 
 
 // ============================================================
-// CENA NATALINA NAS LATERAIS (LUA, CASA, BONECO E CRIANÇAS EM MOVIMENTO)
+// CENA NATALINA NAS LATERAIS + ESTRELA CADENTE A CADA 60 SEGUNDOS
 // ============================================================
 
 (function iniciarCenaNatalinaLateral() {
@@ -1295,7 +1295,65 @@ limparButton.addEventListener(
     let flocos = [];
     let tempo = 0;
 
-    // Estado de movimento das crianças de um lado para o outro em cada margem
+    // Estrela cadente a cada 60.000 ms (60 segundos)
+    const INTERVALO_ESTRELA_MS = 60000;
+    let estrelaCadente = null;
+
+    function dispararEstrelaCadente() {
+        const daEsquerdaParaDireita = Math.random() < 0.5;
+        const yInicial = 28 + Math.random() * Math.max(40, height * 0.25);
+        const yFinal = yInicial + 55 + Math.random() * 65;
+
+        estrelaCadente = {
+            x: daEsquerdaParaDireita ? -30 : width + 30,
+            y: yInicial,
+            vx: daEsquerdaParaDireita ? 15 : -15,
+            vy: (yFinal - yInicial) / (Math.max(width, 600) / 15),
+            dir: daEsquerdaParaDireita ? 1 : -1,
+            ativa: true
+        };
+    }
+
+    setInterval(dispararEstrelaCadente, INTERVALO_ESTRELA_MS);
+
+    function desenharEstrelaCadente() {
+        if (!estrelaCadente || !estrelaCadente.ativa) return;
+
+        estrelaCadente.x += estrelaCadente.vx;
+        estrelaCadente.y += estrelaCadente.vy;
+
+        const caudaX = estrelaCadente.x - estrelaCadente.dir * 110;
+        const caudaY = estrelaCadente.y - estrelaCadente.vy * 7.3;
+
+        const grad = ctx.createLinearGradient(caudaX, caudaY, estrelaCadente.x, estrelaCadente.y);
+        grad.addColorStop(0, 'rgba(255, 255, 220, 0)');
+        grad.addColorStop(0.7, 'rgba(255, 244, 175, 0.55)');
+        grad.addColorStop(1, 'rgba(255, 255, 255, 1)');
+
+        ctx.save();
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 3;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(caudaX, caudaY);
+        ctx.lineTo(estrelaCadente.x, estrelaCadente.y);
+        ctx.stroke();
+
+        // Núcleo brilhante da estrela
+        ctx.fillStyle = '#FFFDF0';
+        ctx.beginPath();
+        ctx.arc(estrelaCadente.x, estrelaCadente.y, 3.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        if (
+            (estrelaCadente.dir === 1 && estrelaCadente.x > width + 140) ||
+            (estrelaCadente.dir === -1 && estrelaCadente.x < -140)
+        ) {
+            estrelaCadente.ativa = false;
+        }
+    }
+
     const criancasEstado = {
         esquerda: {
             xRel: 0.68,
@@ -1428,7 +1486,6 @@ limparButton.addEventListener(
         const x = xCentro - w / 2;
         const y = chaoY - h;
 
-        // Luz amarela projetada no chão nevado
         const luzChao = ctx.createRadialGradient(
             xCentro,
             chaoY + 8,
@@ -1444,11 +1501,9 @@ limparButton.addEventListener(
         ctx.arc(xCentro, chaoY + 10, 58 * escala, 0, Math.PI * 2);
         ctx.fill();
 
-        // Parede da casa
         ctx.fillStyle = '#8D4925';
         ctx.fillRect(x, y, w, h);
 
-        // Telhado vermelho
         ctx.fillStyle = '#BB2528';
         ctx.beginPath();
         ctx.moveTo(x - 11 * escala, y);
@@ -1457,7 +1512,6 @@ limparButton.addEventListener(
         ctx.closePath();
         ctx.fill();
 
-        // Neve no telhado
         ctx.fillStyle = '#FFFFFF';
         ctx.beginPath();
         ctx.moveTo(x - 10 * escala, y);
@@ -1469,7 +1523,6 @@ limparButton.addEventListener(
         ctx.closePath();
         ctx.fill();
 
-        // Janela quadrada grande com luz amarela quente
         const jSize = 22 * escala;
         const jX = xCentro - jSize / 2;
         const jY = y + 13 * escala;
@@ -1534,19 +1587,16 @@ limparButton.addEventListener(
         ctx.translate(xCentro, baseY);
         ctx.scale(dir, 1);
 
-        // Cabeça maior
         ctx.fillStyle = '#F7C59F';
         ctx.beginPath();
         ctx.arc(0, -34 * escala, 7.2 * escala, 0, Math.PI * 2);
         ctx.fill();
 
-        // Olho voltado para a direção da corrida
         ctx.fillStyle = '#1D3557';
         ctx.beginPath();
         ctx.arc(3 * escala, -35 * escala, 1.4 * escala, 0, Math.PI * 2);
         ctx.fill();
 
-        // Gorro natalino
         ctx.fillStyle = '#165B33';
         ctx.beginPath();
         ctx.arc(0, -36.5 * escala, 7.2 * escala, Math.PI, 0);
@@ -1556,11 +1606,9 @@ limparButton.addEventListener(
         ctx.arc(-6.5 * escala, -41 * escala, 2.4 * escala, 0, Math.PI * 2);
         ctx.fill();
 
-        // Casaco
         ctx.fillStyle = estado.corRoupa;
         ctx.fillRect(-5.8 * escala, -27 * escala, 11.6 * escala, 14 * escala);
 
-        // Pernas animadas correndo
         ctx.strokeStyle = '#1D3557';
         ctx.lineWidth = Math.max(2.5, 3.2 * escala);
         ctx.beginPath();
@@ -1570,7 +1618,6 @@ limparButton.addEventListener(
         ctx.lineTo(2 * escala - passada, -1 * escala);
         ctx.stroke();
 
-        // Bracinhos balançando
         ctx.strokeStyle = estado.corRoupa;
         ctx.lineWidth = Math.max(2.2, 2.8 * escala);
         ctx.beginPath();
@@ -1596,7 +1643,6 @@ limparButton.addEventListener(
             const escala = Math.min(1.22, Math.max(0.82, margem / 190));
             const chaoY = height - 42;
 
-            // Faixa esquerda: Lua maior + Casa maior + Criança indo de um lado para o outro
             desenharLua(margem * 0.5, 84, escala);
             desenharChaoNevado(0, margem, chaoY);
             desenharCasaComJanelaAmarela(margem * 0.32, chaoY, escala);
@@ -1607,7 +1653,6 @@ limparButton.addEventListener(
                 criancasEstado.esquerda
             );
 
-            // Faixa direita: Boneco de neve + Crianças maiores indo de um lado para o outro
             const dirInicio = width - margem;
             desenharChaoNevado(dirInicio, margem, chaoY);
             desenharBonecoDeNeve(dirInicio + margem * 0.25, chaoY, escala * 1.05);
@@ -1624,7 +1669,6 @@ limparButton.addEventListener(
                 criancasEstado.direita2
             );
 
-            // Flocos de neve caindo nas laterais
             for (let i = 0; i < flocos.length; i++) {
                 const f = flocos[i];
                 f.y += f.velocidadeY;
@@ -1649,6 +1693,9 @@ limparButton.addEventListener(
                 ctx.fill();
             }
         }
+
+        // Estrela cadente atravessa a tela a cada 60 segundos
+        desenharEstrelaCadente();
 
         requestAnimationFrame(animar);
     }
