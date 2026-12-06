@@ -1281,7 +1281,7 @@ limparButton.addEventListener(
 
 
 // ============================================================
-// CENA NATALINA NAS LATERAIS (LUA, CHÃO NEVADO, CASA, BONECO E CRIANÇAS)
+// CENA NATALINA NAS LATERAIS (LUA, CASA, BONECO E CRIANÇAS EM MOVIMENTO)
 // ============================================================
 
 (function iniciarCenaNatalinaLateral() {
@@ -1294,6 +1294,37 @@ limparButton.addEventListener(
     let height = 0;
     let flocos = [];
     let tempo = 0;
+
+    // Estado de movimento das crianças de um lado para o outro em cada margem
+    const criancasEstado = {
+        esquerda: {
+            xRel: 0.68,
+            dir: 1,
+            velocidade: 0.0018,
+            minRel: 0.48,
+            maxRel: 0.88,
+            corRoupa: '#E63946',
+            fase: 0
+        },
+        direita1: {
+            xRel: 0.62,
+            dir: -1,
+            velocidade: 0.0021,
+            minRel: 0.46,
+            maxRel: 0.90,
+            corRoupa: '#2A9D8F',
+            fase: 1.5
+        },
+        direita2: {
+            xRel: 0.82,
+            dir: 1,
+            velocidade: 0.0016,
+            minRel: 0.52,
+            maxRel: 0.92,
+            corRoupa: '#F4A261',
+            fase: 3.2
+        }
+    };
 
     function resize() {
         width = canvas.width = window.innerWidth;
@@ -1316,8 +1347,8 @@ limparButton.addEventListener(
 
         return {
             x,
-            y: aleatorioY ? Math.random() * (height - 45) : -10,
-            raio: 1.4 + Math.random() * 2.4,
+            y: aleatorioY ? Math.random() * (height - 55) : -10,
+            raio: 1.5 + Math.random() * 2.5,
             velocidadeY: 0.55 + Math.random() * 1.1,
             balanco: Math.random() * Math.PI * 2,
             velBalanco: 0.012 + Math.random() * 0.02,
@@ -1338,14 +1369,25 @@ limparButton.addEventListener(
         }
     }
 
+    function atualizarCrianca(estado) {
+        estado.xRel += estado.dir * estado.velocidade;
+        if (estado.xRel >= estado.maxRel) {
+            estado.xRel = estado.maxRel;
+            estado.dir = -1;
+        } else if (estado.xRel <= estado.minRel) {
+            estado.xRel = estado.minRel;
+            estado.dir = 1;
+        }
+    }
+
     function desenharLua(centroX, yBase, escala) {
-        const raio = 22 * escala;
-        const glow = ctx.createRadialGradient(centroX, yBase, raio * 0.2, centroX, yBase, raio * 2.5);
-        glow.addColorStop(0, 'rgba(255, 245, 195, 0.35)');
+        const raio = 34 * escala;
+        const glow = ctx.createRadialGradient(centroX, yBase, raio * 0.2, centroX, yBase, raio * 2.6);
+        glow.addColorStop(0, 'rgba(255, 245, 195, 0.42)');
         glow.addColorStop(1, 'rgba(255, 245, 195, 0)');
         ctx.fillStyle = glow;
         ctx.beginPath();
-        ctx.arc(centroX, yBase, raio * 2.5, 0, Math.PI * 2);
+        ctx.arc(centroX, yBase, raio * 2.6, 0, Math.PI * 2);
         ctx.fill();
 
         ctx.fillStyle = '#FFF3B0';
@@ -1353,11 +1395,11 @@ limparButton.addEventListener(
         ctx.arc(centroX, yBase, raio, 0, Math.PI * 2);
         ctx.fill();
 
-        // Crateras sutis
         ctx.fillStyle = 'rgba(218, 194, 110, 0.35)';
         ctx.beginPath();
-        ctx.arc(centroX - raio * 0.28, yBase - raio * 0.15, raio * 0.18, 0, Math.PI * 2);
-        ctx.arc(centroX + raio * 0.22, yBase + raio * 0.2, raio * 0.14, 0, Math.PI * 2);
+        ctx.arc(centroX - raio * 0.28, yBase - raio * 0.16, raio * 0.19, 0, Math.PI * 2);
+        ctx.arc(centroX + raio * 0.24, yBase + raio * 0.18, raio * 0.15, 0, Math.PI * 2);
+        ctx.arc(centroX - raio * 0.05, yBase + raio * 0.3, raio * 0.11, 0, Math.PI * 2);
         ctx.fill();
     }
 
@@ -1368,7 +1410,7 @@ limparButton.addEventListener(
         ctx.lineTo(xInicio, chaoY - 6);
         ctx.quadraticCurveTo(
             xInicio + larguraFaixa * 0.5,
-            chaoY - 16,
+            chaoY - 18,
             xInicio + larguraFaixa,
             chaoY - 4
         );
@@ -1376,31 +1418,30 @@ limparButton.addEventListener(
         ctx.closePath();
         ctx.fill();
 
-        // Sombra suave sob a neve
         ctx.fillStyle = 'rgba(130, 165, 195, 0.35)';
-        ctx.fillRect(xInicio, chaoY + 12, larguraFaixa, height - chaoY);
+        ctx.fillRect(xInicio, chaoY + 14, larguraFaixa, height - chaoY);
     }
 
     function desenharCasaComJanelaAmarela(xCentro, chaoY, escala) {
-        const w = 54 * escala;
-        const h = 38 * escala;
+        const w = 78 * escala;
+        const h = 54 * escala;
         const x = xCentro - w / 2;
         const y = chaoY - h;
 
-        // Luz amarela projetada na neve à frente da janela
+        // Luz amarela projetada no chão nevado
         const luzChao = ctx.createRadialGradient(
             xCentro,
-            chaoY + 6,
-            4 * escala,
-            xCentro,
             chaoY + 8,
-            42 * escala
+            6 * escala,
+            xCentro,
+            chaoY + 10,
+            58 * escala
         );
-        luzChao.addColorStop(0, 'rgba(255, 214, 70, 0.42)');
+        luzChao.addColorStop(0, 'rgba(255, 214, 70, 0.45)');
         luzChao.addColorStop(1, 'rgba(255, 214, 70, 0)');
         ctx.fillStyle = luzChao;
         ctx.beginPath();
-        ctx.arc(xCentro, chaoY + 8, 42 * escala, 0, Math.PI * 2);
+        ctx.arc(xCentro, chaoY + 10, 58 * escala, 0, Math.PI * 2);
         ctx.fill();
 
         // Parede da casa
@@ -1410,36 +1451,35 @@ limparButton.addEventListener(
         // Telhado vermelho
         ctx.fillStyle = '#BB2528';
         ctx.beginPath();
-        ctx.moveTo(x - 8 * escala, y);
-        ctx.lineTo(xCentro, y - 24 * escala);
-        ctx.lineTo(x + w + 8 * escala, y);
+        ctx.moveTo(x - 11 * escala, y);
+        ctx.lineTo(xCentro, y - 34 * escala);
+        ctx.lineTo(x + w + 11 * escala, y);
         ctx.closePath();
         ctx.fill();
 
         // Neve no telhado
         ctx.fillStyle = '#FFFFFF';
         ctx.beginPath();
-        ctx.moveTo(x - 7 * escala, y);
-        ctx.lineTo(xCentro, y - 23 * escala);
-        ctx.lineTo(x + w + 7 * escala, y);
-        ctx.lineTo(x + w + 2 * escala, y + 4 * escala);
-        ctx.lineTo(xCentro, y - 15 * escala);
-        ctx.lineTo(x - 2 * escala, y + 4 * escala);
+        ctx.moveTo(x - 10 * escala, y);
+        ctx.lineTo(xCentro, y - 33 * escala);
+        ctx.lineTo(x + w + 10 * escala, y);
+        ctx.lineTo(x + w + 3 * escala, y + 6 * escala);
+        ctx.lineTo(xCentro, y - 21 * escala);
+        ctx.lineTo(x - 3 * escala, y + 6 * escala);
         ctx.closePath();
         ctx.fill();
 
-        // Janela quadrada com luz amarela bem visível
-        const jSize = 15 * escala;
+        // Janela quadrada grande com luz amarela quente
+        const jSize = 22 * escala;
         const jX = xCentro - jSize / 2;
-        const jY = y + 9 * escala;
-        const brilho = 0.9 + Math.sin(tempo * 0.04) * 0.08;
+        const jY = y + 13 * escala;
+        const brilho = 0.92 + Math.sin(tempo * 0.04) * 0.07;
 
         ctx.fillStyle = `rgba(255, 217, 59, ${brilho})`;
         ctx.fillRect(jX, jY, jSize, jSize);
 
-        // Moldura e cruz da janela quadrada
         ctx.strokeStyle = '#3E2212';
-        ctx.lineWidth = Math.max(1.5, 2 * escala);
+        ctx.lineWidth = Math.max(2, 2.5 * escala);
         ctx.strokeRect(jX, jY, jSize, jSize);
 
         ctx.beginPath();
@@ -1451,84 +1491,96 @@ limparButton.addEventListener(
     }
 
     function desenharBonecoDeNeve(xCentro, chaoY, escala) {
-        // Base
         ctx.fillStyle = '#FFFFFF';
         ctx.beginPath();
-        ctx.arc(xCentro, chaoY - 11 * escala, 11 * escala, 0, Math.PI * 2);
+        ctx.arc(xCentro, chaoY - 12 * escala, 12 * escala, 0, Math.PI * 2);
         ctx.fill();
 
-        // Corpo médio
         ctx.beginPath();
-        ctx.arc(xCentro, chaoY - 25 * escala, 8.5 * escala, 0, Math.PI * 2);
+        ctx.arc(xCentro, chaoY - 28 * escala, 9.2 * escala, 0, Math.PI * 2);
         ctx.fill();
 
-        // Cabeça
         ctx.beginPath();
-        ctx.arc(xCentro, chaoY - 37 * escala, 6.5 * escala, 0, Math.PI * 2);
+        ctx.arc(xCentro, chaoY - 41 * escala, 7 * escala, 0, Math.PI * 2);
         ctx.fill();
 
-        // Cachecol vermelho
         ctx.fillStyle = '#BB2528';
-        ctx.fillRect(xCentro - 7 * escala, chaoY - 31.5 * escala, 14 * escala, 3 * escala);
+        ctx.fillRect(xCentro - 7.5 * escala, chaoY - 35 * escala, 15 * escala, 3.2 * escala);
 
-        // Nariz cenoura
         ctx.fillStyle = '#F3722C';
         ctx.beginPath();
-        ctx.moveTo(xCentro, chaoY - 37 * escala);
-        ctx.lineTo(xCentro + 6 * escala, chaoY - 35.5 * escala);
-        ctx.lineTo(xCentro, chaoY - 34.5 * escala);
+        ctx.moveTo(xCentro, chaoY - 41 * escala);
+        ctx.lineTo(xCentro + 6.5 * escala, chaoY - 39.5 * escala);
+        ctx.lineTo(xCentro, chaoY - 38.5 * escala);
         ctx.closePath();
         ctx.fill();
 
-        // Olhos e botões
         ctx.fillStyle = '#1B263B';
         ctx.beginPath();
-        ctx.arc(xCentro - 2 * escala, chaoY - 38.5 * escala, 1.2 * escala, 0, Math.PI * 2);
-        ctx.arc(xCentro + 2 * escala, chaoY - 38.5 * escala, 1.2 * escala, 0, Math.PI * 2);
-        ctx.arc(xCentro, chaoY - 26 * escala, 1.3 * escala, 0, Math.PI * 2);
-        ctx.arc(xCentro, chaoY - 22 * escala, 1.3 * escala, 0, Math.PI * 2);
+        ctx.arc(xCentro - 2.2 * escala, chaoY - 42.5 * escala, 1.3 * escala, 0, Math.PI * 2);
+        ctx.arc(xCentro + 2.2 * escala, chaoY - 42.5 * escala, 1.3 * escala, 0, Math.PI * 2);
+        ctx.arc(xCentro, chaoY - 29 * escala, 1.4 * escala, 0, Math.PI * 2);
+        ctx.arc(xCentro, chaoY - 24.5 * escala, 1.4 * escala, 0, Math.PI * 2);
         ctx.fill();
     }
 
-    function desenharCriancaBrincando(xCentro, chaoY, escala, corRoupa, faseCorrida) {
-        const passada = Math.sin(tempo * 0.08 + faseCorrida) * 4 * escala;
-        const pulo = Math.abs(Math.cos(tempo * 0.08 + faseCorrida)) * 3.5 * escala;
+    function desenharCriancaEmMovimento(xCentro, chaoY, escala, estado) {
+        const dir = estado.dir;
+        const passada = Math.sin(tempo * 0.12 + estado.fase) * 5.5 * escala;
+        const pulo = Math.abs(Math.cos(tempo * 0.12 + estado.fase)) * 4.5 * escala;
         const baseY = chaoY - pulo;
 
-        // Cabeça
+        ctx.save();
+        ctx.translate(xCentro, baseY);
+        ctx.scale(dir, 1);
+
+        // Cabeça maior
         ctx.fillStyle = '#F7C59F';
         ctx.beginPath();
-        ctx.arc(xCentro, baseY - 25 * escala, 5 * escala, 0, Math.PI * 2);
+        ctx.arc(0, -34 * escala, 7.2 * escala, 0, Math.PI * 2);
         ctx.fill();
 
-        // Gorro
+        // Olho voltado para a direção da corrida
+        ctx.fillStyle = '#1D3557';
+        ctx.beginPath();
+        ctx.arc(3 * escala, -35 * escala, 1.4 * escala, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Gorro natalino
         ctx.fillStyle = '#165B33';
         ctx.beginPath();
-        ctx.arc(xCentro, baseY - 26.5 * escala, 5 * escala, Math.PI, 0);
+        ctx.arc(0, -36.5 * escala, 7.2 * escala, Math.PI, 0);
+        ctx.fill();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.arc(-6.5 * escala, -41 * escala, 2.4 * escala, 0, Math.PI * 2);
         ctx.fill();
 
-        // Tronco / casaco
-        ctx.fillStyle = corRoupa;
-        ctx.fillRect(xCentro - 4 * escala, baseY - 20 * escala, 8 * escala, 10 * escala);
+        // Casaco
+        ctx.fillStyle = estado.corRoupa;
+        ctx.fillRect(-5.8 * escala, -27 * escala, 11.6 * escala, 14 * escala);
 
-        // Pernas animadas correndo/brincando
+        // Pernas animadas correndo
         ctx.strokeStyle = '#1D3557';
-        ctx.lineWidth = Math.max(2, 2.4 * escala);
+        ctx.lineWidth = Math.max(2.5, 3.2 * escala);
         ctx.beginPath();
-        ctx.moveTo(xCentro - 1.5 * escala, baseY - 10 * escala);
-        ctx.lineTo(xCentro - 2 * escala + passada, baseY - 1 * escala);
-        ctx.moveTo(xCentro + 1.5 * escala, baseY - 10 * escala);
-        ctx.lineTo(xCentro + 2 * escala - passada, baseY - 1 * escala);
+        ctx.moveTo(-2 * escala, -13 * escala);
+        ctx.lineTo(-2 * escala + passada, -1 * escala);
+        ctx.moveTo(2 * escala, -13 * escala);
+        ctx.lineTo(2 * escala - passada, -1 * escala);
         ctx.stroke();
 
-        // Bracinhos
-        ctx.strokeStyle = corRoupa;
+        // Bracinhos balançando
+        ctx.strokeStyle = estado.corRoupa;
+        ctx.lineWidth = Math.max(2.2, 2.8 * escala);
         ctx.beginPath();
-        ctx.moveTo(xCentro - 4 * escala, baseY - 18 * escala);
-        ctx.lineTo(xCentro - 8 * escala, baseY - 14 * escala - passada * 0.4);
-        ctx.moveTo(xCentro + 4 * escala, baseY - 18 * escala);
-        ctx.lineTo(xCentro + 8 * escala, baseY - 14 * escala + passada * 0.4);
+        ctx.moveTo(-5.8 * escala, -24 * escala);
+        ctx.lineTo(-11 * escala, -19 * escala - passada * 0.45);
+        ctx.moveTo(5.8 * escala, -24 * escala);
+        ctx.lineTo(11 * escala, -19 * escala + passada * 0.45);
         ctx.stroke();
+
+        ctx.restore();
     }
 
     function animar() {
@@ -1537,21 +1589,40 @@ limparButton.addEventListener(
 
         const { margem, ativa } = margensLaterais();
         if (ativa) {
-            const escala = Math.min(1, Math.max(0.68, margem / 220));
-            const chaoY = height - 38;
+            atualizarCrianca(criancasEstado.esquerda);
+            atualizarCrianca(criancasEstado.direita1);
+            atualizarCrianca(criancasEstado.direita2);
 
-            // Faixa esquerda: Lua + Casa com janela amarela + Criança
-            desenharLua(margem * 0.48, 72, escala);
+            const escala = Math.min(1.22, Math.max(0.82, margem / 190));
+            const chaoY = height - 42;
+
+            // Faixa esquerda: Lua maior + Casa maior + Criança indo de um lado para o outro
+            desenharLua(margem * 0.5, 84, escala);
             desenharChaoNevado(0, margem, chaoY);
-            desenharCasaComJanelaAmarela(margem * 0.34, chaoY, escala);
-            desenharCriancaBrincando(margem * 0.72, chaoY, escala, '#E63946', 0);
+            desenharCasaComJanelaAmarela(margem * 0.32, chaoY, escala);
+            desenharCriancaEmMovimento(
+                margem * criancasEstado.esquerda.xRel,
+                chaoY,
+                escala * 1.15,
+                criancasEstado.esquerda
+            );
 
-            // Faixa direita: Boneco de neve + Crianças correndo/brincando perto
+            // Faixa direita: Boneco de neve + Crianças maiores indo de um lado para o outro
             const dirInicio = width - margem;
             desenharChaoNevado(dirInicio, margem, chaoY);
-            desenharBonecoDeNeve(dirInicio + margem * 0.35, chaoY, escala);
-            desenharCriancaBrincando(dirInicio + margem * 0.68, chaoY, escala, '#2A9D8F', 1.7);
-            desenharCriancaBrincando(dirInicio + margem * 0.86, chaoY, escala * 0.92, '#F4A261', 3.4);
+            desenharBonecoDeNeve(dirInicio + margem * 0.25, chaoY, escala * 1.05);
+            desenharCriancaEmMovimento(
+                dirInicio + margem * criancasEstado.direita1.xRel,
+                chaoY,
+                escala * 1.18,
+                criancasEstado.direita1
+            );
+            desenharCriancaEmMovimento(
+                dirInicio + margem * criancasEstado.direita2.xRel,
+                chaoY,
+                escala * 1.08,
+                criancasEstado.direita2
+            );
 
             // Flocos de neve caindo nas laterais
             for (let i = 0; i < flocos.length; i++) {
