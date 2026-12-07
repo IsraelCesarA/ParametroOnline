@@ -417,10 +417,14 @@ function formatarTempoRestanteChegada(saidaPrevistaStr, chegadaManualStr) {
         };
     }
 
+    // Diferença direta em minutos até a saída prevista:
+    // positivo = faltam X min; negativo = atrasado X min.
     let diff = saidaMin - chegadaMin;
-    if (diff < -720) {
+
+    // Ajuste apenas para virada de meia-noite quando houver diferença extrema (> 20h)
+    if (diff < -1200) {
         diff += 24 * 60;
-    } else if (diff > 720) {
+    } else if (diff > 1200) {
         diff -= 24 * 60;
     }
 
@@ -448,12 +452,16 @@ function formatarTempoRestanteChegada(saidaPrevistaStr, chegadaManualStr) {
     };
 }
 
-function calcularSaidaMaisChegadaManual(saidaPrevistaStr, chegadaManualStr) {
+function calcularSaidaMaisChegadaManual(saidaPrevistaStr, chegadaManualStr, intervaloMin = null) {
     const saidaMin = parseHM(saidaPrevistaStr);
     const chegadaMin = normalizarHoraDigitada(chegadaManualStr);
 
     if (saidaMin === null || chegadaMin === null) {
         return '--:--';
+    }
+
+    if (typeof intervaloMin === 'number' && !isNaN(intervaloMin)) {
+        return fmtHM(chegadaMin + intervaloMin);
     }
 
     return fmtHM(saidaMin + chegadaMin);
@@ -524,7 +532,8 @@ function renderizarIntervalosPassagem2para1(tabelaEncontrada) {
             badgeRestante.className = res.classe;
             saidaMaisChegadaEl.textContent = calcularSaidaMaisChegadaManual(
                 item.saidaPrevista,
-                inputChegada.value
+                inputChegada.value,
+                item.intervaloMin
             );
         }
 
@@ -1460,11 +1469,9 @@ limparButton.addEventListener(
     }
 
     function desenharArvoreNatalComPisca(xCentro, chaoY, escala) {
-        // Tronco
         ctx.fillStyle = '#5C3A21';
         ctx.fillRect(xCentro - 6 * escala, chaoY - 11 * escala, 12 * escala, 11 * escala);
 
-        // Três camadas de ramos verdes
         const camadas = [
             { yBase: chaoY - 10 * escala, yTopo: chaoY - 36 * escala, metadeLarg: 26 * escala },
             { yBase: chaoY - 26 * escala, yTopo: chaoY - 54 * escala, metadeLarg: 21 * escala },
@@ -1480,7 +1487,6 @@ limparButton.addEventListener(
             ctx.closePath();
             ctx.fill();
 
-            // Neve leve nas pontas dos ramos
             ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
             ctx.beginPath();
             ctx.moveTo(xCentro, c.yTopo);
@@ -1490,7 +1496,6 @@ limparButton.addEventListener(
             ctx.fill();
         });
 
-        // Pisca-pisca colorido piscando
         const coresPisca = ['#FF3B30', '#FFD60A', '#30D158', '#64D2FF', '#FF9F0A', '#FF6482'];
         const luzes = [
             { dx: -13 * escala, dy: -15 * escala },
@@ -1527,7 +1532,6 @@ limparButton.addEventListener(
             ctx.restore();
         });
 
-        // Estrela brilhante no topo da árvore
         desenharEstrelaTopo(xCentro, chaoY - 75 * escala, 9.5 * escala, 4.2 * escala);
     }
 
@@ -1736,7 +1740,6 @@ limparButton.addEventListener(
             const escala = Math.min(1.22, Math.max(0.82, margem / 190));
             const chaoY = height - 42;
 
-            // Faixa esquerda: Lua + Casa com janela amarela + Árvore de Natal com pisca-pisca e estrela + 1 menino
             desenharLua(margem * 0.5, 84, escala);
             desenharChaoNevado(0, margem, chaoY);
             desenharCasaComJanelaAmarela(margem * 0.22, chaoY, escala * 0.88);
@@ -1748,7 +1751,6 @@ limparButton.addEventListener(
                 criancasEstado.esquerda
             );
 
-            // Faixa direita: Boneco de neve + Crianças correndo
             const dirInicio = width - margem;
             desenharChaoNevado(dirInicio, margem, chaoY);
             desenharBonecoDeNeve(dirInicio + margem * 0.25, chaoY, escala * 1.05);
@@ -1790,7 +1792,6 @@ limparButton.addEventListener(
             }
         }
 
-        // Estrela cadente atravessa a tela a cada 60 segundos
         desenharEstrelaCadente();
 
         requestAnimationFrame(animar);
