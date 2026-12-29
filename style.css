@@ -1,19 +1,19 @@
 :root {
-    --bg-dark: #07192D;
-    --bg-light: #BB2528;
-    --pine-green: #165B33;
-    --gold-accent: #D4AF37;
+    --bg-dark: #061326;
+    --bg-light: #D97706;
+    --pine-green: #0F4C5C;
+    --gold-accent: #FBBF24;
     --text-light: #fff;
-    --card-bg: #F8F9FA;
-    --border-color: #165B33;
-    --line-color: #C5A059;
+    --card-bg: #F8FAFC;
+    --border-color: #0F4C5C;
+    --line-color: #D4AF37;
 }
 
 body {
     margin: 0;
     padding: 10px;
     font-family: Arial, sans-serif;
-    background: radial-gradient(circle at top, #0E2A47 0%, var(--bg-dark) 75%);
+    background: radial-gradient(circle at top, #0D2B4E 0%, #071A30 55%, var(--bg-dark) 100%);
     color: #2c3e50;
     display: flex;
     justify-content: center;
@@ -39,12 +39,12 @@ body {
     background: var(--card-bg);
     border: 2px solid var(--pine-green);
     border-radius: 6px;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    box-shadow: 0 6px 22px rgba(0, 0, 0, 0.55);
     overflow: hidden;
 }
 
 header {
-    background: linear-gradient(135deg, #0f4224 0%, var(--pine-green) 100%);
+    background: linear-gradient(135deg, #082F49 0%, var(--pine-green) 100%);
     color: var(--text-light);
     display: flex;
     align-items: center;
@@ -82,18 +82,18 @@ header {
     display: flex;
     align-items: center;
     margin: 0;
-    text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.4);
+    text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.45);
 }
 
 .header-title::before {
-    content: "🎄 ";
+    content: "🎆 ";
     margin-right: 6px;
 }
 
 .header-subtitle {
     font-size: 14px;
     margin: 5px 0 0 0;
-    color: #f3e5ab;
+    color: #FDE68A;
 }
 
 .sindionibus-logo {
@@ -141,7 +141,7 @@ header {
 .input-group input:focus, .input-group select:focus {
     outline: none;
     border-color: var(--bg-light);
-    box-shadow: 0 0 4px rgba(187, 37, 40, 0.4);
+    box-shadow: 0 0 4px rgba(217, 119, 6, 0.45);
 }
 
 .input-group input[type="time"] {
@@ -166,14 +166,14 @@ header {
 }
 
 .calc-button:hover {
-    background: #0e3f22;
+    background: #093542;
 }
 
 .clear-button {
     padding: 7px 18px;
     background: var(--bg-light);
     color: var(--text-light);
-    border: 1px solid #8a191b;
+    border: 1px solid #92400E;
     border-radius: 4px;
     cursor: pointer;
     font-weight: bold;
@@ -181,7 +181,7 @@ header {
 }
 
 .clear-button:hover {
-    background: #961d1f;
+    background: #B45309;
 }
 
 .section-title {
@@ -225,7 +225,7 @@ header {
 .sub-category {
     flex: 1;
     min-width: 0;
-    border: 1px solid #c9d6cf;
+    border: 1px solid #CBD5E1;
     border-top: 3px solid var(--pine-green);
     border-radius: 4px;
     padding: 6px 8px;
@@ -297,7 +297,7 @@ header {
     margin: 0;
     padding: 8px 10px;
     font-size: 12px;
-    background-color: #fffdf5;
+    background-color: #FFFBEB;
     border-left: 1px solid var(--border-color);
     border-right: 1px solid var(--border-color);
     color: #333;
@@ -318,7 +318,7 @@ header {
 
 .tabela-parametros th, .tabela-parametros td {
     padding: 6px;
-    border: 1px solid #c9d6cf;
+    border: 1px solid #CBD5E1;
 }
 
 .tabela-parametros th {
@@ -334,7 +334,7 @@ header {
 }
 
 .coluna-destaque {
-    background-color: rgba(212, 175, 55, 0.18);
+    background-color: rgba(251, 191, 36, 0.22);
     font-weight: bold;
 }
 
@@ -352,7 +352,7 @@ header {
 .input-hora-manual:focus {
     outline: none;
     border-color: var(--bg-light);
-    box-shadow: 0 0 4px rgba(187, 37, 40, 0.35);
+    box-shadow: 0 0 4px rgba(217, 119, 6, 0.4);
 }
 
 .tempo-restante-badge {
@@ -366,18 +366,18 @@ header {
 }
 
 .tempo-restante-ok {
-    background-color: rgba(22, 91, 51, 0.14);
+    background-color: rgba(15, 76, 92, 0.14);
     color: var(--pine-green);
 }
 
 .tempo-restante-alerta {
-    background-color: rgba(212, 175, 55, 0.25);
-    color: #7a5800;
+    background-color: rgba(251, 191, 36, 0.28);
+    color: #92400E;
 }
 
 .tempo-restante-vencido {
     background-color: rgba(187, 37, 40, 0.16);
-    color: var(--bg-light);
+    color: #991B1B;
 }
 
 .intervalos-vazio {
